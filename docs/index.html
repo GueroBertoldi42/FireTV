@@ -518,6 +518,7 @@ var openAgenda=function(c){
 var openCalSetup=function(){
   var r={};
   if(TV&&TV.calSetup){try{r=JSON.parse(TV.calSetup())}catch(e){r={error:"No pude abrir la conexión."}}}
+  else if(TV)r={error:"Para conectar el calendario hace falta actualizar la app Inicio en la tele."};
   else r={url:"http://192.168.1.50:8080/K7Q42M",code:"K7Q-42M"};
   var left=r.url?'<div class="qr">'+qrSvg(r.url)+'</div><p class="url">o escribe en Safari:<br><b>'+esc(r.url.replace("http://",""))+'</b><br>código <span class="code">'+esc(r.code)+"</span></p>":"";
   openModal({onClose:function(){stopCalPoll();if(TV&&TV.calStopSetup)TV.calStopSetup()},html:
