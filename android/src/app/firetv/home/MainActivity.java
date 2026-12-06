@@ -115,7 +115,8 @@ public class MainActivity extends Activity {
     private void loadRemote() {
         usingLocal = false;
         loadedAt = SystemClock.elapsedRealtime();
-        web.loadUrl(REMOTE_URL);
+        // ?v= evita que la WebView reuse una copia vieja del diseño tras subir cambios (las fotos sí se guardan)
+        web.loadUrl(REMOTE_URL + "?v=" + (System.currentTimeMillis() / 60000));
     }
 
     private void loadLocal() {
