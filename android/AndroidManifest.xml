@@ -38,6 +38,18 @@
             </intent-filter>
         </activity>
 
+        <!-- "Continúa viendo" con título: lee las sesiones de video (no las notificaciones).
+             Se activa por ADB: cmd notification allow_listener app.firetv.home/app.firetv.home.MediaListener -->
+        <service
+            android:name=".MediaListener"
+            android:exported="true"
+            android:label="Inicio · Continúa viendo"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <!-- Conectar el calendario desde la Mac por ADB (solo shell tiene DUMP) -->
         <receiver
             android:name=".CalImportReceiver"

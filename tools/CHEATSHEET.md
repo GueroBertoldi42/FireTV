@@ -31,7 +31,12 @@ Teclas: `home back up down left right ok menu play pause playpause next prev rew
 - **Inicio** (`app.firetv.home`): app propia (repo FireTV), con permiso de uso: `adb shell appops set app.firetv.home GET_USAGE_STATS allow`. Home on Fire apunta a ella.
   - Volver a LTv sin desinstalar: en Home on Fire elige LTvLauncher.
   - Quitarla: `adb shell pm uninstall app.firetv.home` (y en Home on Fire elige LTvLauncher).
-  - Ciudad del clima: `adb shell am start -n app.firetv.home/.MainActivity --es city "Ciudad"`
+  - Ciudad del clima: ☰ → Ciudad del clima (o por ADB: `adb shell am start -n app.firetv.home/.MainActivity --es city "Ciudad"`)
+  - ☰ en el control: opciones (mover/ocultar apps, ciudad, modo noche 23–6 h, al despertar, salvapantallas, créditos).
+  - Continúa viendo con título: `adb shell cmd notification allow_listener app.firetv.home/app.firetv.home.MediaListener`
+    (solo lee lo que se reproduce: título, portada, minuto). Quitarlo: `disallow_listener` con lo mismo.
+  - Al despertar: Fire OS manda al inicio; Inicio regresa a la app que estaba abierta. Apagarlo: ☰ → Al despertar la tele.
+    El salvapantallas de Amazon (animados y sus ajustes) se queda igual: ☰ → Salvapantallas.
   - Calendario de iCloud: se conecta desde la tarjeta Calendario (QR → iPhone). La contraseña de app se guarda cifrada solo en la tele.
     Desconectar: Calendario → Desconectar. Para revocarla del todo: en el iPhone, Contraseñas específicas de app → borrar “Fire TV”.
 

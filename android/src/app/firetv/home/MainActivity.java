@@ -1,9 +1,12 @@
 package app.firetv.home;
 
 import android.app.Activity;
+import android.app.usage.UsageEvents;
 import android.app.usage.UsageStats;
 import android.app.usage.UsageStatsManager;
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.IntentFilter;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
@@ -33,6 +36,8 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -56,6 +61,15 @@ public class MainActivity extends Activity {
     private final Map<String, String> imageCache = new HashMap<>();
     private CalendarStore cal;
     private final android.os.Handler timer = new android.os.Handler();
+    /** Inicios (volver a ellos no es "volver a lo que veías"). */
+    static final Set<String> HOMES = new HashSet<>(Arrays.asList("com.amazon.tv.launcher", "io.github.toolicious.homeonfire", "com.leanbitlab.ltvL"));
+    /** Pantallas de paso: salvapantallas, ambiente, Alexa, perfiles, ajustes. */
+    static final Set<String> PASSING = new HashSet<>(Arrays.asList("com.amazon.ftv.screensaver", "com.amazon.tv.ftvambient", "com.amazon.vizzini",
+            "com.android.systemui", "com.amazon.ftv.profilepicker", "android", "com.amazon.tv.settings.v2", "com.android.settings"));
+    private long wakeSignal;
+    private final BroadcastReceiver wakeRx = new BroadcastReceiver() {
+        public void onReceive(Context c, Intent i) { wakeSignal = System.currentTimeMillis(); }
+    };
     private final Runnable calTick = new Runnable() {
         public void run() { cal.syncIfStale(); timer.postDelayed(this, 5 * 60 * 1000L); }
     };
@@ -67,6 +81,9 @@ public class MainActivity extends Activity {
         prefs = getSharedPreferences("inicio", MODE_PRIVATE);
         cal = new CalendarStore(this);
         readExtras(getIntent());
+        IntentFilter wf = new IntentFilter(Intent.ACTION_SCREEN_ON);
+        wf.addAction(Intent.ACTION_DREAMING_STOPPED);
+        registerReceiver(wakeRx, wf);
 
         web = new WebView(this);
         web.setBackgroundColor(Color.BLACK);
@@ -115,8 +132,15 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onDestroy() {
+        try { unregisterReceiver(wakeRx); } catch (Exception ignored) { }
+        super.onDestroy();
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
+        returnAfterWake();
         web.requestFocus();
         timer.removeCallbacks(calTick);
         timer.post(calTick);
@@ -132,6 +156,44 @@ public class MainActivity extends Activity {
         super.onStop();
         timer.removeCallbacks(calTick);
         cal.stopSetup(); // la página del teléfono solo vive mientras ves la ventana de conectar
+    }
+
+    /**
+     * Al despertar la tele (o al quitarse el salvapantallas) Fire OS manda "Inicio" por su cuenta
+     * (com.amazon.venezia). Si eso pasó hace segundos, regresamos a la app que estaba en pantalla
+     * antes de dormir, que retoma donde se quedó. Se desactiva en ☰ → "Al despertar".
+     */
+    private boolean returnAfterWake() {
+        if ("false".equals(prefs.getString("js.wakeReturn", null))) return false;
+        long now = System.currentTimeMillis(), wake = wakeSignal;
+        try {
+            UsageStatsManager um = (UsageStatsManager) getSystemService(Context.USAGE_STATS_SERVICE);
+            UsageEvents ev = um.queryEvents(now - 12 * 3600000L, now);
+            UsageEvents.Event e = new UsageEvents.Event();
+            List<String> pk = new ArrayList<>();
+            List<Long> ts = new ArrayList<>();
+            while (ev.hasNextEvent()) {
+                ev.getNextEvent(e);
+                int t = e.getEventType();
+                if (t == 15) wake = Math.max(wake, e.getTimeStamp());          // SCREEN_INTERACTIVE
+                else if (t == 1) { pk.add(e.getPackageName()); ts.add(e.getTimeStamp()); } // ACTIVITY_RESUMED
+            }
+            if (wake == 0 || now - wake > 6000 || wake <= prefs.getLong("wakeHandled", 0)) return false;
+            prefs.edit().putLong("wakeHandled", wake).apply(); // una sola vez por despertar: si luego eliges Inicio, te quedas
+            for (int i = pk.size() - 1; i >= 0; i--) {
+                if (ts.get(i) >= wake - 500) continue; // lo que se abrió al despertar (el inicio de Amazon, este)
+                String p = pk.get(i);
+                if (PASSING.contains(p)) continue;
+                if (p.equals(getPackageName()) || HOMES.contains(p)) return false; // estabas en el inicio: nada que hacer
+                PackageManager pm = getPackageManager();
+                Intent li = pm.getLeanbackLaunchIntentForPackage(p);
+                if (li == null) li = pm.getLaunchIntentForPackage(p);
+                if (li == null) return false;
+                startActivity(li.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); // trae su tarea al frente, tal como estaba
+                return true;
+            }
+        } catch (Exception ignored) { }
+        return false;
     }
 
     @Override
@@ -313,11 +375,9 @@ public class MainActivity extends Activity {
                 UsageStatsManager um = (UsageStatsManager) getSystemService(Context.USAGE_STATS_SERVICE);
                 long now = System.currentTimeMillis();
                 List<UsageStats> st = um.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, now - 3 * 86400000L, now);
-                Set<String> skip = new HashSet<>();
+                Set<String> skip = new HashSet<>(HOMES);
+                skip.addAll(PASSING);
                 skip.add(getPackageName());
-                for (String p : new String[]{"com.amazon.tv.launcher", "io.github.toolicious.homeonfire", "com.leanbitlab.ltvL",
-                        "com.amazon.tv.settings.v2", "com.amazon.ftv.screensaver", "com.amazon.tv.ftvambient", "com.amazon.vizzini",
-                        "com.android.systemui", "com.amazon.ftv.profilepicker", "com.android.settings"}) skip.add(p);
                 PackageManager pm = getPackageManager();
                 UsageStats best = null;
                 for (UsageStats u : st) {
@@ -363,6 +423,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void calStopSetup() { cal.stopSetup(); }
         @JavascriptInterface public void calRefresh() { cal.syncNow(); }
         @JavascriptInterface public void calDisconnect() { cal.disconnect(); }
+
+        /* ---------- lo que se reproduce (título, portada, minuto) ---------- */
+        @JavascriptInterface public String nowPlaying(String pkg) { return MediaListener.json(MainActivity.this, pkg); }
+        @JavascriptInterface public boolean mediaAccess() { return MediaListener.enabled(MainActivity.this); }
 
         @JavascriptInterface
         public void reload() {

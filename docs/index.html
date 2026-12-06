@@ -115,6 +115,47 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 .setup ol li{margin:0 0 14px}
 .status{margin-top:22px;padding:14px 18px;border-radius:14px;background:rgba(255,255,255,.08);font:500 20px/1.3 Inter,sans-serif}
 .status.err{background:rgba(255,69,58,.18);color:#ffb4ae}
+.cwt b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.22);overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;background:#fff;border-radius:3px}
+.poster .badge{position:absolute;left:10px;bottom:10px;width:46px;height:46px;border-radius:11px;box-shadow:0 4px 14px rgba(0,0,0,.6)}
+.wxnow{display:flex;gap:26px;align-items:center;margin:0 0 24px}
+.wxnow .deg{font:300 96px/1 "Inter Tight",sans-serif;letter-spacing:-.04em}
+.wxnow svg{width:90px;height:76px}
+.wxnow p{margin:0;font-size:22px;color:rgba(255,255,255,.8)}
+.wxsun{margin-left:auto;display:flex;gap:34px;font-size:18px;color:rgba(255,255,255,.65);text-align:right}
+.wxsun b{display:block;font:500 32px/1.1 "Inter Tight",sans-serif;color:#fff}
+.hrs{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;text-align:center;font-size:16px;color:rgba(255,255,255,.65);padding:16px 0;border-top:1px solid rgba(255,255,255,.12);border-bottom:1px solid rgba(255,255,255,.12)}
+.hrs svg{display:block;width:38px;height:32px;margin:6px auto 2px}
+.hrs b{display:block;font:500 21px/1.2 Inter,sans-serif;color:#fff}
+.rain{display:block;width:10px;height:40px;margin:8px auto 4px;border-radius:5px;background:rgba(255,255,255,.10);position:relative;overflow:hidden}
+.rain i{position:absolute;left:0;right:0;bottom:0;background:#6aa7ff}
+.hrs small,.days small{display:block;color:#9cc3ff;font-size:15px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:12px;margin-top:22px}
+.days>div{padding:14px 6px;border-radius:16px;background:rgba(255,255,255,.06);text-align:center;font-size:16px}
+.days b{display:block;font:600 19px/1.2 Inter,sans-serif;text-transform:capitalize}
+.days svg{display:block;width:48px;height:40px;margin:8px auto}
+.days .t{font:500 22px/1.2 "Inter Tight",sans-serif}
+.days .t span{color:rgba(255,255,255,.55)}
+.mi .val{margin-left:auto;font-size:19px;opacity:.7;white-space:nowrap}
+.city{display:grid;grid-template-columns:620px 1fr;gap:36px}
+.typed{font:500 34px/1.2 Inter,sans-serif;padding:14px 20px;border-radius:14px;background:rgba(255,255,255,.10);margin-bottom:16px;min-height:68px}
+.typed::after{content:"";display:inline-block;width:2px;height:34px;background:#fff;vertical-align:-6px;margin-left:3px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.kb{display:grid;grid-template-columns:repeat(10,1fr);gap:8px}
+.kb .mi{justify-content:center;padding:14px 0;font-size:24px}
+.res{display:flex;flex-direction:column;gap:10px}
+.res .mi{display:block;font-size:22px}
+.res .mi small{display:block;font-size:16px;opacity:.65;margin-top:2px}
+.res p{margin:8px 0;font-size:19px;color:rgba(255,255,255,.6)}
+.credits{columns:2;column-gap:44px;font-size:18px;line-height:1.45;color:rgba(255,255,255,.72)}
+.credits div{break-inside:avoid;margin:0 0 9px}
+.credits b{color:#fff;font-weight:500}
+.credits .now b{color:#ffd166}
+/* modo noche: más tenue y cálido de 23 a 6 h */
+.night{position:absolute;inset:0;pointer-events:none;z-index:40;opacity:0;transition:opacity 4s;background:rgb(205,178,145);mix-blend-mode:multiply}
+.stage.nightmode .night{opacity:1}
+.stage.nightmode .glow{opacity:.12}
 .foot{margin-top:40px;font-size:15px;color:rgba(255,255,255,.5);display:flex;justify-content:space-between;gap:30px}
 </style>
 </head>
@@ -133,18 +174,18 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
       <section class="glass cw f" id="cw" data-r="0" data-c="0" data-n="Continúa viendo">
         <div class="poster" id="cwp"></div>
         <div class="cwt">
-          <div><h2>Continúa viendo</h2><b id="cwn">—</b><p id="cwd"></p></div>
+          <div><h2>Continúa viendo</h2><b id="cwn">—</b><p id="cwd"></p><div class="bar" id="cwbar" hidden><i></i></div></div>
           <small>OK para volver</small>
         </div>
       </section>
-      <section class="glass wx">
+      <section class="glass wx f" id="wx" data-r="0" data-c="1" data-n="Clima">
         <h2 id="wxh">Clima</h2>
         <div class="now"><span id="wxi"></span><div class="deg" id="wxd">–</div></div>
         <p id="wxt">Buscando el clima…</p>
         <div class="hours" id="hours"></div>
       </section>
-      <section class="glass cal f" id="cal" data-r="0" data-c="1" data-n="Calendario"><h2>Calendario · sin conectar</h2><p>Aquí aparecerán tus eventos de iCloud, incluidos los calendarios compartidos.</p><p>OK para ver cómo conectarlo</p></section>
-      <section class="glass home f" id="home" data-r="0" data-c="2" data-n="Casa · Alexa"><h2>Casa · Alexa</h2>
+      <section class="glass cal f" id="cal" data-r="0" data-c="2" data-n="Calendario"><h2>Calendario · sin conectar</h2><p>Aquí aparecerán tus eventos de iCloud, incluidos los calendarios compartidos.</p><p>OK para ver cómo conectarlo</p></section>
+      <section class="glass home f" id="home" data-r="0" data-c="3" data-n="Casa · Alexa"><h2>Casa · Alexa</h2>
         <div class="big"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#ffd166" stroke-width="1.8"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg><p>Luces, cámaras y Echo</p></div>
         <small>OK para abrir · también: “Alexa, muestra la cámara…”</small></section>
     </div>
@@ -154,6 +195,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
   </div>
   <div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
   <div class="tip" id="tip"><span id="tipt"></span></div>
+  <div class="night"></div>
 </div>
 <script>
 (function(){
@@ -264,6 +306,8 @@ var WMO=function(c){
   return ["s",c===1?"Mayormente despejado":"Despejado"];
 };
 var locate=function(){
+  var place=store.get("place",null); /* la ciudad elegida en ☰ manda */
+  if(place&&place.lat)return Promise.resolve(place);
   if(cfg.lat&&cfg.lon)return Promise.resolve({lat:cfg.lat,lon:cfg.lon,name:cfg.city||""});
   var saved=store.get("geo",null);
   var q=cfg.city||(Intl.DateTimeFormat().resolvedOptions().timeZone||"").split("/").pop().replace(/_/g," ");
@@ -273,15 +317,17 @@ var locate=function(){
     .then(function(r){return r.json()}).then(function(j){var g=j.results&&j.results[0];if(!g)throw 0;
       var o={q:q,lat:g.latitude,lon:g.longitude,name:g.name};store.set("geo",o);return o});
 };
-var wxAt=0;
+var wxAt=0,wxData=null;
 var loadWeather=function(){
   wxAt=Date.now();
   locate().then(function(g){
     sky.city=g.name;
     return fetch("https://api.open-meteo.com/v1/forecast?latitude="+g.lat+"&longitude="+g.lon+
-      "&current=temperature_2m,weather_code,is_day&hourly=temperature_2m&daily=sunrise,sunset,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=2&timeformat=unixtime")
+      "&current=temperature_2m,weather_code,is_day&hourly=temperature_2m,precipitation_probability,weather_code,is_day"+
+      "&daily=sunrise,sunset,temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max&timezone=auto&forecast_days=7&timeformat=unixtime")
       .then(function(r){return r.json()});
   }).then(function(j){
+    wxData=j;
     var c=j.current,code=WMO(c.weather_code),temp=Math.round(c.temperature_2m);
     sky.temp=temp;sky.w=code[0];sky.snow=!!code[2];sky.desc=code[1];
     if(sky.w==="s"&&temp<=6)sky.w="f"; /* despejado pero helado = frío */
@@ -307,7 +353,7 @@ var loadWeather=function(){
 /* ---------- reloj ---------- */
 var dias=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"],meses=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
 var tick=function(){var d=new Date();$("time").textContent=d.getHours()+":"+String(d.getMinutes()).padStart(2,"0");
-  $("date").textContent=dias[d.getDay()]+", "+d.getDate()+" de "+meses[d.getMonth()];applySky();
+  $("date").textContent=dias[d.getDay()]+", "+d.getDate()+" de "+meses[d.getMonth()];applySky();applyNight();
   if(Date.now()-wxAt>20*60e3)loadWeather()};
 
 /* ---------- apps ---------- */
@@ -317,16 +363,18 @@ var FAV_DEFAULT=["com.netflix.ninja","com.amazon.firetv.youtube","com.google.and
 var SETTINGS={pkg:"@settings",name:"Configuración",color:"#2c2c2e",word:"Ajustes"};
 var HOME_PKGS=["com.amazon.smarthomemapviewapp","com.amazon.ftv.smarthome","com.amazon.dee.app"];
 var SAMPLE=[["com.netflix.ninja","Netflix","#141414","NETFLIX","#e50914"],["com.amazon.firetv.youtube","YouTube","#fff","YouTube","#ff0033"],["com.disney.disneyplus","Disney+","linear-gradient(135deg,#0b1c4a,#0d5e7a)","Disney+"],["com.wbd.stream","Max","linear-gradient(135deg,#1a0b3d,#3d1a8c)","max"],["com.amazon.firebat","Prime Video","#00a8e1","prime <em>video</em>"],["com.apple.atve.amazon.appletv","Apple TV","#1c1c1e","tv"],["com.spotify.tv.android","Spotify","#121212","Spotify","#1ed760"],["f1","F1 TV","#e10600","F1 <em>TV</em>"],["dazn","DAZN","#0c161c","DAZN","#f7ff1a"],["pp","Paramount+","#0064ff","Paramount+"],["vix","ViX","linear-gradient(135deg,#ff5a1f,#c2185b)","ViX"],["music","Amazon Music","#25d1da","music","#0b2a33"],["air","AirScreen","#f2f2f2","AirScreen","#14a39a"],["dl","Downloader","#e87722","Downloader"]];
-var byPkg={},favs=[],rest=[],homePkg=null;
+var byPkg={},allApps={},favs=[],rest=[],homePkg=null;
 
 var readApps=function(){
   var list=[];
   if(TV){try{list=JSON.parse(TV.apps())}catch(e){list=[]}}
   else list=SAMPLE.map(function(s){return {pkg:s[0],name:s[1],color:s[2],word:s[3],text:s[4]}});
-  byPkg={};homePkg=null;
+  byPkg={};allApps={};homePkg=null;
+  var hidden=store.get("hidden",[]);
   list.forEach(function(a){
     if(HOME_PKGS.indexOf(a.pkg)>=0&&!homePkg)homePkg=a.pkg;
-    if(HIDE.indexOf(a.pkg)<0)byPkg[a.pkg]=a});
+    allApps[a.pkg]=a;
+    if(HIDE.indexOf(a.pkg)<0&&hidden.indexOf(a.pkg)<0)byPkg[a.pkg]=a});
   byPkg[SETTINGS.pkg]=SETTINGS;
   if(!TV)homePkg="demo";
   var saved=store.get("order",null),seen={};
@@ -371,14 +419,31 @@ var launch=function(p){
 
 /* ---------- continúa viendo ---------- */
 var lastPkg=null;
+var DEMO_NP={title:"Volcanes de México",sub:"Episodio 3",pos:1900e3,dur:2900e3,state:2,at:Date.now()-2*3600e3,art:"bg/storm_lake.jpg"};
 var ago=function(ms){var m=Math.round((Date.now()-ms)/60000);if(m<2)return "hace un momento";if(m<60)return "hace "+m+" min";var h=Math.round(m/60);if(h<24)return "hace "+h+" h";var d=Math.round(h/24);return d===1?"ayer":"hace "+d+" días"};
 var renderCW=function(){
   var o=null;
   if(TV){try{var s=TV.lastApp();o=s?JSON.parse(s):null}catch(e){}}
   else o={pkg:"com.netflix.ninja",last:Date.now()-2*3600e3};
   var a=o&&byPkg[o.pkg];lastPkg=a?o.pkg:null;
-  var pp=$("cwp");
+  var pp=$("cwp"),bar=$("cwbar");bar.hidden=true;
   if(!a){pp.style.backgroundImage="";pp.style.background="#1c2233";pp.innerHTML="";$("cwn").textContent="Nada reciente";$("cwd").textContent="Lo último que veas aparecerá aquí";return}
+  /* título real de lo que se reproducía (sesión de video de la app) */
+  var np=null;
+  if(TV&&TV.nowPlaying){try{var ns=TV.nowPlaying(o.pkg);np=ns?JSON.parse(ns):null}catch(e){}}
+  else if(!TV)np=DEMO_NP;
+  if(np&&(!np.title||Date.now()-np.at>3*864e5))np=null;
+  if(np){
+    pp.innerHTML=a.img?'<img class="badge" src="'+a.img+'" alt="">':"";
+    if(np.art){pp.style.background="";pp.style.backgroundImage="url("+np.art+")"}
+    else if(a.img&&a.banner){pp.style.background="";pp.style.backgroundImage="url("+a.img+")";pp.innerHTML=""}
+    else{pp.style.backgroundImage="";pp.style.background=a.bg||a.color||"#1c2233"}
+    $("cwn").textContent=np.title;
+    var pos=np.pos||0;if(np.state===3&&np.posAt)pos+=(Date.now()-np.posAt)*(np.speed||1);
+    var left=np.dur>0?Math.max(0,Math.round((np.dur-pos)/60000)):null;
+    $("cwd").textContent=(np.sub?np.sub+" · ":"")+(left!=null&&left>0?"quedan "+(left>=60?Math.floor(left/60)+" h "+(left%60)+" min":left+" min"):a.name);
+    if(np.dur>0){bar.hidden=false;bar.firstChild.style.width=Math.min(100,Math.max(2,pos/np.dur*100))+"%"}
+    return}
   pp.innerHTML="";pp.style.background="";
   if(a.img&&a.banner)pp.style.backgroundImage="url("+a.img+")";
   else if(a.img&&a.bg){pp.style.backgroundImage="";pp.style.background=a.bg;pp.innerHTML='<img class="ic" style="width:180px;height:180px" src="'+a.img+'" alt="">'}
@@ -405,6 +470,7 @@ var closeModal=function(){var m=modal;modal=null;$("modal").classList.remove("sh
 var paintModal=function(){if(!modal||!modal.items)return;Array.prototype.forEach.call($("mbox").querySelectorAll(".mi"),function(x,i){x.classList.toggle("on",i===modal.idx)})};
 var modalKey=function(k){
   if(k==="Back"){closeModal();return}
+  if(modal.onKey){modal.onKey(k);return}
   if(!modal.items){if(k==="Enter")closeModal();return}
   var n=modal.items.length,i=modal.idx;
   var C=modal.cols;
@@ -420,6 +486,102 @@ var openSettingsMenu=function(){
     '<div class="mi">'+SVG('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>')+"<span>Todos los ajustes</span></div></div>"+
     '<p class="mhint">Flechas para elegir · OK para abrir · Atrás para cerrar</p>'});
 };
+/* ---------- pronóstico (OK en el clima) ---------- */
+var openWeather=function(){
+  var j=wxData;if(!j){toast("Todavía no tengo el clima");return}
+  var now=Date.now()/1000,k=0;while(k<j.hourly.time.length-1&&j.hourly.time[k+1]<=now)k++;
+  var ic=function(code,day){var w=WMO(code)[0];if(w==="s"&&!day)return ICON.n;if(w==="f"&&!WMO(code)[2])w="s";return ICON[w]};
+  var hrs="",rainAt=null;
+  for(var o=0;o<12;o++){var i=k+o;if(j.hourly.time[i]==null)break;var pr=Math.round(j.hourly.precipitation_probability[i]||0),h=new Date(j.hourly.time[i]*1000).getHours();
+    if(rainAt==null&&pr>=50)rainAt=o?h+" h":"ahora";
+    hrs+="<div>"+(o?h+" h":"Ahora")+ic(j.hourly.weather_code[i],j.hourly.is_day[i])+"<b>"+Math.round(j.hourly.temperature_2m[i])+'°</b><span class="rain"><i style="height:'+pr+'%"></i></span><small>'+pr+"%</small></div>"}
+  var d=j.daily,days="";
+  for(var n=0;n<d.time.length;n++){var dt=new Date(d.time[n]*1000+12*3600e3),pd=Math.round(d.precipitation_probability_max[n]||0);
+    days+="<div><b>"+(n===0?"Hoy":n===1?"Mañana":dias[dt.getDay()].slice(0,3)+" "+dt.getDate())+"</b>"+ic(d.weather_code[n],1)+
+      '<div class="t">'+Math.round(d.temperature_2m_max[n])+"° <span>"+Math.round(d.temperature_2m_min[n])+"°</span></div><small>"+(pd?"💧 "+pd+"%":"&nbsp;")+"</small></div>"}
+  var c=j.current;
+  openModal({html:"<h3>Clima"+(sky.city?" · "+esc(sky.city):"")+'</h3><p class="msub">'+(rainAt?"Probable lluvia desde "+rainAt:"Sin lluvia en las próximas 12 horas")+"</p>"+
+    '<div class="wxnow">'+(sky.w==="s"&&!c.is_day?ICON.n:ICON[sky.w])+'<div class="deg">'+Math.round(c.temperature_2m)+'°</div><p>'+esc(sky.desc)+"<br>"+
+      Math.round(d.temperature_2m_max[0])+"° / "+Math.round(d.temperature_2m_min[0])+"°</p>"+
+      '<div class="wxsun"><div>Amanecer<b>'+hhmm(d.sunrise[0]*1000)+"</b></div><div>Atardecer<b>"+hhmm(d.sunset[0]*1000)+"</b></div></div></div>"+
+    '<div class="hrs">'+hrs+'</div><div class="days">'+days+"</div>"+
+    '<p class="mhint">Lluvia: probabilidad por hora · Datos de Open-Meteo · Atrás para cerrar</p>'});
+};
+
+/* ---------- ☰ opciones ---------- */
+var SCREENSAVER="com.amazon.ftv.screensaver/.app.settings.ScreensaverActivity";
+var nightMode=function(){return store.get("night","auto")};
+var nightOn=function(){if(/[?&]noche/.test(location.search))return true;if(nightMode()==="off")return false;var h=new Date().getHours();return h>=23||h<6};
+var applyNight=function(){stage.classList.toggle("nightmode",nightOn())};
+var placeName=function(){var p=store.get("place",null);return p&&p.name||sky.city||cfg.city||"Automática"};
+var openOptions=function(){
+  var t=cur&&cur.classList.contains("tile")&&cur.dataset.p!==SETTINGS.pkg?cur:null,hidden=store.get("hidden",[]),L=[];
+  if(t){var tp=t.dataset.p,tn=t.dataset.n;
+    L.push({ic:SVG('<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>'),t:"Mover "+tn,run:function(){setFocus(t);setMoving(true)}});
+    L.push({ic:SVG('<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6C3.8 8.4 2 12 2 12s4 7 10 7a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/>'),t:"Ocultar "+tn,run:function(){hideApp(tp,tn)}})}
+  L.push({ic:SVG('<path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>'),t:"Ciudad del clima",v:placeName(),run:openCity});
+  if(hidden.length)L.push({ic:SVG('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),t:"Apps ocultas",v:String(hidden.length),run:openHidden});
+  var nl=function(){return nightMode()==="off"?"Apagado":"23 – 6 h"};
+  L.push({ic:SVG('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'),t:"Modo noche",v:nl(),stay:true,run:function(){store.set("night",nightMode()==="off"?"auto":"off");applyNight();setVal(nl())}});
+  var wl=function(){return store.get("wakeReturn",true)?"Volver a la app":"Ir al inicio"};
+  L.push({ic:SVG('<path d="M12 2v10M6.3 6.3a8 8 0 1 0 11.4 0"/>'),t:"Al despertar la tele",v:wl(),stay:true,run:function(){store.set("wakeReturn",!store.get("wakeReturn",true));setVal(wl())}});
+  L.push({ic:SVG('<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>'),t:"Salvapantallas",run:function(){if(TV&&!TV.openComponent(SCREENSAVER))toast("No se pudo abrir el salvapantallas")}});
+  L.push({ic:SVG('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-9 8"/>'),t:"Créditos de las fotos",run:openCredits});
+  L.push({ic:SVG('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>'),t:"Ajustes del Fire TV",run:openSettingsMenu});
+  openModal({items:L,html:'<h3>Opciones</h3><p class="msub">'+(t?esc(t.dataset.n)+" · ":"")+"Inicio "+esc(cfg.version?"v"+cfg.version:"vista previa")+'</p><div class="mlist">'+
+    L.map(function(x){return '<div class="mi">'+x.ic+"<span>"+esc(x.t)+"</span>"+(x.v!=null?'<span class="val">'+esc(x.v)+"</span>":"")+"</div>"}).join("")+
+    '</div><p class="mhint">☰ o Atrás para cerrar · mantener OK sobre una app también la mueve</p>'});
+};
+var setVal=function(v){var el=$("mbox").querySelectorAll(".mi")[modal.idx].querySelector(".val");if(el)el.textContent=v};
+var refreshApps=function(){var p=cur&&cur.dataset.p,L=cur?[+cur.dataset.r,+cur.dataset.c]:[1,0];readApps();renderApps();saveOrder();
+  setFocus((p&&stage.querySelector('.f[data-p="'+p.replace(/"/g,"")+'"]'))||at(L[0],L[1])||at(L[0],L[1]-1)||at(1,0))};
+var hideApp=function(p,n){var h=store.get("hidden",[]);if(h.indexOf(p)<0)h.push(p);store.set("hidden",h);refreshApps();toast("Ocultaste "+n+" · ☰ → Apps ocultas para regresarla")};
+var openHidden=function(){
+  var h=store.get("hidden",[]).filter(function(p){return allApps[p]||!TV});
+  var name=function(p){return allApps[p]?allApps[p].name:p};
+  openModal({items:h.map(function(p){return {run:function(){store.set("hidden",store.get("hidden",[]).filter(function(x){return x!==p}));refreshApps();toast(name(p)+" regresó a Todas las apps")}}}),
+    html:'<h3>Apps ocultas</h3><p class="msub">OK para regresarla a Todas las apps</p><div class="mlist">'+
+    h.map(function(p){var a=allApps[p];return '<div class="mi">'+(a&&a.img?'<img src="'+a.img+'" alt="" style="width:44px;height:'+(a.banner?25:44)+'px;border-radius:8px;object-fit:cover">':"")+"<span>"+esc(name(p))+"</span></div>"}).join("")+
+    "</div>"+(h.length?"":'<p class="msub">No hay apps ocultas</p>')+'<p class="mhint">Atrás para cerrar</p>'});
+};
+var openCredits=function(){
+  openModal({html:'<h3>Créditos de las fotos</h3><p class="msub">Fondos de Wikimedia Commons con licencia Creative Commons · el clima es de Open-Meteo.com (CC BY 4.0)</p><div class="credits">'+
+    P.map(function(p,i){return "<div"+(i===curPhoto?' class="now"':"")+"><b>"+esc(p[1])+"</b><br>"+esc(p[2])+"</div>"}).join("")+
+    '</div><p class="mhint">En amarillo, la foto de ahora · Atrás para cerrar</p>'});
+};
+/* ciudad: teclado en pantalla + búsqueda (Open-Meteo) */
+var openCity=function(){
+  var KEYS="ABCDEFGHIJKLMNÑOPQRSTUVWXYZ".split("").concat(["␣","⌫","✕"]),typed="",res=[],zone="kb",ki=0,ri=0,timer=null,place=store.get("place",null);
+  var opts=function(){return res.concat(place?[{reset:true}]:[])};
+  var paint=function(){
+    $("typed").textContent=typed;
+    Array.prototype.forEach.call($("mbox").querySelectorAll(".kb .mi"),function(x,i){x.classList.toggle("on",zone==="kb"&&i===ki)});
+    var o=opts();$("res").innerHTML=(typed.length>=2&&!res.length?"<p>"+(timer?"Buscando…":"Sin resultados")+"</p>":"")+
+      o.map(function(r,i){return '<div class="mi'+(zone==="res"&&i===ri?" on":"")+'">'+(r.reset?"Usar la ubicación de la tele<small>Quita la ciudad elegida</small>":esc(r.name)+"<small>"+esc(r.admin)+"</small>")+"</div>"}).join("")};
+  var search=function(){clearTimeout(timer);res=[];if(typed.trim().length<2){timer=null;paint();return}
+    timer=setTimeout(function(){var q=typed.trim();
+      fetch("https://geocoding-api.open-meteo.com/v1/search?count=6&language=es&name="+encodeURIComponent(q)).then(function(r){return r.json()}).then(function(j){
+        if(q!==typed.trim())return;timer=null;res=(j.results||[]).map(function(g){return {name:g.name,admin:[g.admin1,g.country].filter(Boolean).join(", "),lat:g.latitude,lon:g.longitude}});paint()})
+      .catch(function(){timer=null;paint()})},450);paint()};
+  var choose=function(r){
+    if(r.reset)store.set("place",null);else store.set("place",{name:r.name,lat:r.lat,lon:r.lon});
+    closeModal();wxAt=0;loadWeather();toast(r.reset?"Clima con la ubicación de la tele":"Clima de "+r.name)};
+  openModal({cols:10,onKey:function(k){
+      var o=opts();
+      if(zone==="kb"){var col=ki%10;
+        if(k==="ArrowRight"){if(col<9)ki++;else if(o.length){zone="res";ri=Math.min(ri,o.length-1)}}
+        else if(k==="ArrowLeft"){if(col>0)ki--}
+        else if(k==="ArrowDown"){if(ki+10<KEYS.length)ki+=10}
+        else if(k==="ArrowUp"){if(ki>=10)ki-=10}
+        else if(k==="Enter"){var key=KEYS[ki];if(key==="⌫")typed=typed.slice(0,-1);else if(key==="✕")typed="";else if(typed.length<30)typed+=key==="␣"?" ":(typed&&typed.slice(-1)!==" "?key.toLowerCase():key);search();return}}
+      else{if(k==="ArrowDown"&&ri<o.length-1)ri++;else if(k==="ArrowUp"&&ri>0)ri--;else if(k==="ArrowLeft")zone="kb";else if(k==="Enter"&&o[ri]){choose(o[ri]);return}}
+      paint()},
+    html:'<h3>Ciudad del clima</h3><p class="msub">Ahora: '+esc(placeName())+'</p><div class="city"><div><div class="typed" id="typed"></div><div class="kb">'+
+      KEYS.map(function(x){return '<div class="mi">'+x+"</div>"}).join("")+'</div></div><div class="res" id="res"></div></div>'+
+      '<p class="mhint">Escribe con las flechas y OK · → para elegir un resultado · Atrás para cerrar</p>'});
+  paint();
+};
+
 /* ---------- código QR (modo byte, corrección M, versiones 1–6) ---------- */
 var qrSvg=function(text){
   var bytes=unescape(encodeURIComponent(text)).split("").map(function(c){return c.charCodeAt(0)});
@@ -583,6 +745,7 @@ var setMoving=function(v){
 var activate=function(){
   if(cur.id==="cw"){if(lastPkg)launch(lastPkg);return}
   if(cur.id==="cal"){openCalendar();return}
+  if(cur.id==="wx"){openWeather();return}
   if(cur.id==="home"){if(homePkg&&TV)launch(homePkg);else if(TV)toast("No encontré el panel de Casa en este Fire TV");return}
   cur.animate&&cur.animate([{opacity:1},{opacity:.7},{opacity:1}],{duration:200});
   launch(cur.dataset.p);
@@ -621,14 +784,14 @@ window.onTVBack=function(){
   if(+cur.dataset.r>=2){focusAt("f",Math.min(+cur.dataset.c,favs.length-1));return}
   if(+cur.dataset.r!==1)focusAt("f",0);
 };
-window.onTVMenu=function(){if(modal)return;if(moving)setMoving(false);else setMoving(true)};
+window.onTVMenu=function(){if(modal){closeModal();return}if(moving){setMoving(false);return}openOptions()};
 window.onTVResume=function(){
   var p=cur&&cur.dataset.p,L=cur?[+cur.dataset.r,+cur.dataset.c]:[1,0];
   readApps();renderApps();renderCW();renderCalCard();
   var e=(p&&stage.querySelector('.f[data-p="'+p.replace(/"/g,"")+'"]'))||at(L[0],L[1])||at(1,0);
   setFocus(e);tick();
 };
-document.addEventListener("keydown",function(e){if(e.key==="Escape"||e.key==="Backspace")window.onTVBack()});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"||e.key==="Backspace")window.onTVBack();else if(e.key==="m"||e.key==="ContextMenu")window.onTVMenu()});
 
 /* ---------- escala a la pantalla ---------- */
 /* clientWidth = pantalla real (innerWidth crece con el escenario de 1920 px) */
@@ -636,7 +799,7 @@ var fit=function(){var de=document.documentElement,W=de.clientWidth||innerWidth,
 addEventListener("resize",fit);fit();
 
 /* ---------- arranque ---------- */
-$("ver").textContent=(cfg.version?"v"+cfg.version:"vista previa")+(cfg.local?" · sin conexión":"");
+$("ver").textContent="☰ Opciones · "+(cfg.version?"v"+cfg.version:"vista previa")+(cfg.local?" · sin conexión":"");
 readApps();renderApps();renderCW();renderCalCard();setInterval(renderCalCard,60000);
 setFocus(at(1,0)||at(0,0));
 applySky();tick();setInterval(tick,15000);
