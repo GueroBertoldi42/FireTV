@@ -1,0 +1,8 @@
+android/build/
+*.jks
+*.keystore
+*.pass
+backup/
+logs/
+platform-tools/
+.DS_Store

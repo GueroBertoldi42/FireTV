@@ -1,0 +1,141 @@
+#!/bin/bash
+# ft — control del Fire TV Stick 4K Max por ADB (sin root, todo reversible)
+#
+#   ft connect                 conecta por ADB (Wi-Fi, puerto 5555)
+#   ft key home down ok ...    teclas reales del control (ver lista abajo)
+#   ft shot [archivo.png]      captura de pantalla (los videos con DRM salen en negro)
+#   ft ui                      lista los textos visibles en pantalla (uiautomator)
+#   ft youtube <URL|ID|"nombre del video">   abre YouTube y lo reproduce
+#   ft app <paquete>           abre una app       ft apps   lista apps instaladas
+#   ft sh <comando>            comando de shell en el TV (queda registrado)
+#   ft monitor                 muestra en vivo cada comando y su logcat
+#
+# Teclas: home back up down left right ok menu play pause playpause next prev
+#         rew ff volup voldown mute power settings search
+# Variables: FT_IP (por defecto 192.168.68.110), KEY_DELAY (segundos entre teclas)
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$(dirname "$HERE")"
+ADB="${ADB:-}"
+for c in "$HERE/platform-tools/adb" "$HERE/../../tools/platform-tools/adb" "$(command -v adb)"; do [ -z "$ADB" ] && [ -x "$c" ] && ADB="$c"; done
+[ -n "$ADB" ] || { echo "No encuentro adb: instala platform-tools o define ADB=/ruta/adb"; exit 1; }
+IP="${FT_IP:-192.168.68.110}"
+DEV="$IP:5555"
+LOG="$ROOT/logs/firetv.log"
+KEY_DELAY="${KEY_DELAY:-0.7}"
+mkdir -p "$ROOT/logs" "$ROOT/backup/firetv"
+
+ts()  { date '+%Y-%m-%d %H:%M:%S'; }
+log() { echo "[$(ts)] $*" | tee -a "$LOG"; }
+a()   { "$ADB" -s "$DEV" "$@"; }
+sh_() { a shell "$@"; }
+
+# logcat solo mientras corre un comando: se arranca al empezar y se corta al terminar
+LC_PID=""
+logcat_on() {
+  a logcat -c 2>/dev/null
+  ( a logcat -v time '*:I' 2>/dev/null | grep --line-buffered -vE 'chatty|NetworkStats|BatteryStats' \
+      | sed -u 's/^/      │ /' >> "$LOG" ) &
+  LC_PID=$!
+}
+logcat_off() {
+  [ -n "$LC_PID" ] || return
+  sleep 0.5
+  { pkill -P "$LC_PID"; kill "$LC_PID"; wait "$LC_PID"; } 2>/dev/null
+  echo "      └─ fin logcat" >> "$LOG"; LC_PID=""
+}
+trap logcat_off EXIT
+
+ensure() {
+  [ "$(a get-state 2>/dev/null)" = device ] && return
+  "$ADB" connect "$DEV" >/dev/null 2>&1; sleep 1
+  [ "$(a get-state 2>/dev/null)" = device ] || { log "✗ No conectado a $DEV (¿Depuración ADB activa? ¿aceptaste el aviso en la TV?)"; exit 1; }
+}
+
+keycode() {
+  case "$1" in
+    home) echo 3;; back) echo 4;; up) echo 19;; down) echo 20;; left) echo 21;; right) echo 22;;
+    ok|enter|center) echo 23;; menu) echo 82;; play) echo 126;; pause) echo 127;; playpause) echo 85;;
+    next) echo 87;; prev) echo 88;; rew) echo 89;; ff) echo 90;; volup) echo 24;; voldown) echo 25;;
+    mute) echo 164;; power) echo 26;; settings) echo 176;; search) echo 84;;
+    [0-9]*) echo "$1";; *) echo "";;
+  esac
+}
+
+press() {
+  local k; k=$(keycode "$1")
+  [ -n "$k" ] || { log "✗ tecla desconocida: $1"; return 1; }
+  log "  tecla ${1}"; sh_ input keyevent "$k"; sleep "$KEY_DELAY"
+}
+
+screen_texts() {
+  sh_ uiautomator dump /sdcard/ft_ui.xml >/dev/null 2>&1
+  # ► marca el elemento enfocado (o el que contiene el foco); [x]/[ ] = interruptores
+  sh_ cat /sdcard/ft_ui.xml 2>/dev/null | python3 -I -c '
+import sys, xml.etree.ElementTree as ET
+try: root = ET.fromstring(sys.stdin.read())
+except Exception: sys.exit(0)
+def has_focus(n): return any(c.get("focused")=="true" for c in n.iter())
+def walk(n, depth=0):
+    for c in n:
+        t = (c.get("text") or c.get("content-desc") or "").replace("\n"," ").strip()
+        if t:
+            mark = "►" if c.get("focused")=="true" or (has_focus(c) and not any(has_focus(g) for g in c)) else " "
+            chk = (" [x]" if c.get("checked")=="true" else " [ ]") if c.get("checkable")=="true" else ""
+            print(f"{mark} {t}{chk}")
+        walk(c, depth+1)
+walk(root)' | awk '!seen[$0]++' | head -70
+}
+
+yt_playing() { sh_ dumpsys media_session 2>/dev/null | grep -A12 -i 'youtube' | grep -q 'state=3'; }
+
+cmd="${1:-help}"; shift 2>/dev/null
+case "$cmd" in help|-h|--help|monitor) ;; *) log "▶ ft $cmd $*";; esac
+
+case "$cmd" in
+  connect)
+    "$ADB" connect "$DEV" | tee -a "$LOG"; sleep 1; a get-state | tee -a "$LOG" ;;
+  key|keys)
+    ensure; logcat_on; for k in "$@"; do press "$k"; done ;;
+  shot)
+    ensure; out="${1:-$ROOT/logs/screen.png}"
+    a exec-out screencap -p > "$out" && log "  captura → $out" ;;
+  ui)
+    ensure; screen_texts | tee -a "$LOG" ;;
+  app)
+    ensure; logcat_on; sh_ monkey -p "$1" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 2 ;;
+  apps)
+    ensure; sh_ pm list packages -3 | sed 's/package://' | sort ;;
+  sh)
+    ensure; logcat_on; sh_ "$@" | tee -a "$LOG" ;;
+  youtube)
+    ensure; logcat_on
+    arg="$*"; [ -n "$arg" ] || { log "✗ uso: ft youtube <URL|ID|\"nombre\">"; exit 1; }
+    vid=$(echo "$arg" | sed -nE 's#.*(v=|youtu\.be/|shorts/|embed/)([A-Za-z0-9_-]{11}).*#\2#p')
+    [ -z "$vid" ] && echo "$arg" | grep -qE '^[A-Za-z0-9_-]{11}$' && vid="$arg"
+    if [ -z "$vid" ]; then
+      log "  buscando \"$arg\" en YouTube…"
+      q=$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$arg")
+      vid=$(curl -fsSL -A 'Mozilla/5.0' -H 'Accept-Language: es' "https://www.youtube.com/results?search_query=$q" \
+            | grep -oE '"videoId":"[A-Za-z0-9_-]{11}"' | head -1 | cut -d'"' -f4)
+      [ -n "$vid" ] || { log "✗ no encontré ese video"; exit 1; }
+      log "  encontrado: https://youtu.be/$vid"
+    fi
+    YT=com.amazon.firetv.youtube
+    open_vid() { sh_ am start -a android.intent.action.VIEW -d "https://www.youtube.com/watch?v=$vid" "$YT" >/dev/null 2>&1; }
+    press home; log "  abriendo YouTube con el video $vid"; open_vid
+    for i in 1 2 3 4 5 6 7 8 9 10; do
+      sleep 2
+      if yt_playing; then log "  ✓ reproduciendo"; exit 0; fi
+      # "¿Quién está viendo?": la app no es DRM aquí, se puede capturar; el perfil resaltado es el primero
+      if [ "$i" = 4 ] || [ "$i" = 7 ]; then
+        log "  sin reproducción aún → posible \"¿Quién está viendo?\": elijo el perfil resaltado"
+        a exec-out screencap -p > "$ROOT/logs/yt-check.png"; press ok; sleep 3; open_vid
+      fi
+    done
+    log "  ⚠ no confirmé la reproducción (mira la TV; captura en logs/yt-check.png)" ;;
+  monitor)
+    touch "$LOG"; echo "Monitor del Fire TV — Ctrl+C para salir"; exec tail -n 30 -F "$LOG" ;;
+  *)
+    sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//' ;;
+esac

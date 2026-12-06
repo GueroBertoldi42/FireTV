@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Banner 16:9 del Fire TV: atardecer sobre montañas -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp" android:height="180dp"
+    android:viewportWidth="320" android:viewportHeight="180">
+    <path android:pathData="M0,0h320v180h-320z" android:fillColor="#0B1222" />
+    <path android:pathData="M0,60h320v120h-320z" android:fillColor="#1B2A4A" />
+    <path android:pathData="M0,95h320v85h-320z" android:fillColor="#7A3B4F" />
+    <path android:pathData="M210,104m-30,0a30,30 0,1 1,60 0a30,30 0,1 1,-60 0" android:fillColor="#FFB86B" />
+    <path android:pathData="M0,180L0,120L60,82L105,112L160,70L225,118L270,92L320,122L320,180Z" android:fillColor="#141B2E" />
+    <path android:pathData="M0,180L0,146L80,118L150,150L220,126L320,152L320,180Z" android:fillColor="#070B14" />
+</vector>

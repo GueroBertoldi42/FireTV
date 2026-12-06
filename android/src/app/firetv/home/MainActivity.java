@@ -1,0 +1,270 @@
+package app.firetv.home;
+
+import android.app.Activity;
+import android.app.usage.UsageStats;
+import android.app.usage.UsageStatsManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.Drawable;
+import android.os.Bundle;
+import android.os.SystemClock;
+import android.provider.Settings;
+import android.util.Base64;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Inicio para Fire TV: una WebView a pantalla completa que carga el diseño desde
+ * GitHub Pages (se actualiza solo) y, sin internet, la copia incluida en la app.
+ * El objeto JavaScript "TV" da acceso a las apps instaladas, abrirlas y la última usada.
+ */
+public class MainActivity extends Activity {
+    static final String REMOTE_URL = "@REMOTE_URL@";
+    static final String LOCAL_URL = "file:///android_asset/web/index.html";
+    static final long RELOAD_AFTER_MS = 60 * 60 * 1000L;
+
+    private WebView web;
+    private SharedPreferences prefs;
+    private long loadedAt;
+    private boolean usingLocal;
+    private final Map<String, String> imageCache = new HashMap<>();
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        prefs = getSharedPreferences("inicio", MODE_PRIVATE);
+        readExtras(getIntent());
+
+        web = new WebView(this);
+        web.setBackgroundColor(Color.BLACK);
+        web.setFocusable(true);
+        web.setFocusableInTouchMode(true);
+        web.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        s.setMediaPlaybackRequiresUserGesture(true);
+        s.setAllowFileAccess(true);
+        s.setUseWideViewPort(true);
+        s.setLoadWithOverviewMode(true);
+        web.addJavascriptInterface(new Bridge(), "TV");
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
+                if (req.isForMainFrame() && !usingLocal) loadLocal();
+            }
+            @Override
+            public void onReceivedHttpError(WebView v, WebResourceRequest req, WebResourceResponse res) {
+                if (req.isForMainFrame() && !usingLocal && res.getStatusCode() >= 400) loadLocal();
+            }
+        });
+        setContentView(web);
+        loadRemote();
+    }
+
+    private void loadRemote() {
+        usingLocal = false;
+        loadedAt = SystemClock.elapsedRealtime();
+        web.loadUrl(REMOTE_URL);
+    }
+
+    private void loadLocal() {
+        usingLocal = true;
+        loadedAt = SystemClock.elapsedRealtime();
+        web.loadUrl(LOCAL_URL);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        readExtras(intent);
+        if (intent.getBooleanExtra("reload", false)) loadRemote();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        web.requestFocus();
+        if (SystemClock.elapsedRealtime() - loadedAt > RELOAD_AFTER_MS || usingLocal) {
+            loadRemote();
+        } else {
+            web.evaluateJavascript("window.onTVResume&&window.onTVResume()", null);
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        // Es la pantalla de inicio: Atrás no la cierra, se lo pasamos al diseño.
+        web.evaluateJavascript("window.onTVBack&&window.onTVBack()", null);
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent e) {
+        if (e.getKeyCode() == KeyEvent.KEYCODE_MENU && e.getAction() == KeyEvent.ACTION_UP) {
+            web.evaluateJavascript("window.onTVMenu&&window.onTVMenu()", null);
+            return true;
+        }
+        return super.dispatchKeyEvent(e);
+    }
+
+    /** Ajustes por ADB: am start -n app.firetv.home/.MainActivity --es city "Ciudad" --es lat 19.4 --es lon -99.1 */
+    private void readExtras(Intent i) {
+        if (i == null) return;
+        SharedPreferences.Editor ed = prefs.edit();
+        for (String k : new String[]{"city", "lat", "lon"}) {
+            String v = i.getStringExtra(k);
+            if (v != null) ed.putString(k, v);
+        }
+        ed.apply();
+    }
+
+    private String encode(Drawable d, int w, int h) {
+        Bitmap b;
+        if (d instanceof BitmapDrawable && ((BitmapDrawable) d).getBitmap() != null) {
+            b = Bitmap.createScaledBitmap(((BitmapDrawable) d).getBitmap(), w, h, true);
+        } else {
+            b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(b);
+            d.setBounds(0, 0, w, h);
+            d.draw(c);
+        }
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        b.compress(Bitmap.CompressFormat.PNG, 100, out);
+        return "data:image/png;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+    }
+
+    class Bridge {
+        @JavascriptInterface
+        public String apps() {
+            PackageManager pm = getPackageManager();
+            JSONArray arr = new JSONArray();
+            Set<String> seen = new HashSet<>();
+            String[] cats = {Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER};
+            for (String cat : cats) {
+                Intent q = new Intent(Intent.ACTION_MAIN).addCategory(cat);
+                List<ResolveInfo> list = pm.queryIntentActivities(q, 0);
+                for (ResolveInfo ri : list) {
+                    String pkg = ri.activityInfo.packageName;
+                    if (pkg.equals(getPackageName()) || !seen.add(pkg)) continue;
+                    try {
+                        JSONObject o = new JSONObject();
+                        ApplicationInfo ai = pm.getApplicationInfo(pkg, 0);
+                        o.put("pkg", pkg);
+                        o.put("name", String.valueOf(ri.loadLabel(pm)));
+                        String key = pkg + "@" + ai.sourceDir;
+                        String img = imageCache.get(key);
+                        if (img == null) {
+                            Drawable d = ri.activityInfo.loadBanner(pm);
+                            if (d == null) d = pm.getApplicationBanner(ai);
+                            img = d != null ? "B" + encode(d, 320, 180) : "I" + encode(ri.loadIcon(pm), 144, 144);
+                            imageCache.put(key, img);
+                        }
+                        o.put("img", img.substring(1));
+                        o.put("banner", img.charAt(0) == 'B');
+                        arr.put(o);
+                    } catch (Exception ignored) { }
+                }
+            }
+            return arr.toString();
+        }
+
+        @JavascriptInterface
+        public boolean launch(String pkg) {
+            PackageManager pm = getPackageManager();
+            Intent i = pm.getLeanbackLaunchIntentForPackage(pkg);
+            if (i == null) i = pm.getLaunchIntentForPackage(pkg);
+            if (i == null) return false;
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+            return true;
+        }
+
+        @JavascriptInterface
+        public void openSettings() {
+            startActivity(new Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        }
+
+        /** Última app usada en 3 días (sin contar inicios ni ajustes). Requiere GET_USAGE_STATS. */
+        @JavascriptInterface
+        public String lastApp() {
+            try {
+                UsageStatsManager um = (UsageStatsManager) getSystemService(Context.USAGE_STATS_SERVICE);
+                long now = System.currentTimeMillis();
+                List<UsageStats> st = um.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, now - 3 * 86400000L, now);
+                Set<String> skip = new HashSet<>();
+                skip.add(getPackageName());
+                for (String p : new String[]{"com.amazon.tv.launcher", "io.github.toolicious.homeonfire", "com.leanbitlab.ltvL",
+                        "com.amazon.tv.settings.v2", "com.amazon.ftv.screensaver", "com.amazon.tv.ftvambient", "com.amazon.vizzini",
+                        "com.android.systemui", "com.amazon.ftv.profilepicker", "com.android.settings"}) skip.add(p);
+                PackageManager pm = getPackageManager();
+                UsageStats best = null;
+                for (UsageStats u : st) {
+                    if (skip.contains(u.getPackageName()) || u.getTotalTimeInForeground() < 20000) continue;
+                    if (pm.getLaunchIntentForPackage(u.getPackageName()) == null
+                            && pm.getLeanbackLaunchIntentForPackage(u.getPackageName()) == null) continue;
+                    if (best == null || u.getLastTimeUsed() > best.getLastTimeUsed()) best = u;
+                }
+                if (best == null) return "";
+                JSONObject o = new JSONObject();
+                o.put("pkg", best.getPackageName());
+                o.put("last", best.getLastTimeUsed());
+                return o.toString();
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
+        @JavascriptInterface
+        public String config() {
+            JSONObject o = new JSONObject();
+            try {
+                o.put("city", prefs.getString("city", ""));
+                o.put("lat", prefs.getString("lat", ""));
+                o.put("lon", prefs.getString("lon", ""));
+                o.put("local", usingLocal);
+                o.put("version", BuildInfo.VERSION);
+            } catch (Exception ignored) { }
+            return o.toString();
+        }
+
+        /** Guardado propio de la app: el orden de apps es el mismo en línea y sin conexión. */
+        @JavascriptInterface
+        public String get(String key) { return prefs.getString("js." + key, null); }
+
+        @JavascriptInterface
+        public void set(String key, String value) { prefs.edit().putString("js." + key, value).apply(); }
+
+        @JavascriptInterface
+        public void reload() {
+            runOnUiThread(new Runnable() { public void run() { loadRemote(); } });
+        }
+    }
+}

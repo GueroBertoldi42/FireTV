@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inicio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Inicio para Fire TV · pantalla de 1920×1080 escalada a la ventana.
+   El fondo sigue al cielo real: la hora (amanecer/atardecer) y el clima eligen la foto. */
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
+.stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;color:#fff;overflow:hidden;font:400 16px/1.5 Inter,system-ui,sans-serif;background:#070b14}
+.ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.6s ease,transform 24s linear;transform:scale(1.03)}
+.ph.on{opacity:1;transform:scale(1.08)}
+.grade{position:absolute;inset:0;mix-blend-mode:multiply;opacity:0;transition:opacity 1.2s}
+.fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,6,12,.62) 0%,rgba(3,6,12,.10) 34%,rgba(3,6,12,.18) 55%,rgba(3,6,12,.92) 100%)}
+.glow{position:absolute;left:0;right:0;bottom:0;height:420px;background:radial-gradient(60% 100% at 50% 100%,var(--glow,#6aa7ff) 0%,transparent 70%);opacity:.26;transition:opacity .4s}
+.dim{position:absolute;inset:0;background:rgba(3,6,12,.80);opacity:0;transition:opacity .45s}
+.stage.down .dim{opacity:1}
+.content{position:absolute;inset:0;transition:transform .55s cubic-bezier(.2,.8,.2,1)}
+.glabel{opacity:0;transition:opacity .4s}
+.stage.down .glabel{opacity:1}
+.peek{-webkit-mask-image:linear-gradient(180deg,#000 0,rgba(0,0,0,.35) 60px);mask-image:linear-gradient(180deg,#000 0,rgba(0,0,0,.35) 60px);transition:transform .55s cubic-bezier(.2,.8,.2,1)}
+.stage.down .peek{-webkit-mask-image:none;mask-image:none;transform:translateY(-40px)}
+.hello{position:absolute;left:96px;top:74px;font:500 34px/1.2 Inter,sans-serif}
+.hello small{display:block;font-size:22px;color:rgba(255,255,255,.72);margin-top:6px;font-weight:400}
+.clock{position:absolute;right:96px;top:56px;text-align:right}
+.time{font:300 120px/1 "Inter Tight",sans-serif;letter-spacing:-.04em}
+.date{font:500 26px/1.3 Inter,sans-serif;color:rgba(255,255,255,.85);margin-top:6px}
+.cards{position:absolute;left:96px;right:96px;top:262px;display:flex;gap:22px;height:214px}
+.glass{background:rgba(18,22,32,.55);border:1px solid rgba(255,255,255,.16);border-radius:22px;padding:18px 22px;position:relative}
+@supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)){.glass{background:rgba(18,22,32,.40);backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%)}}
+.glass h2{margin:0 0 10px;font:600 15px/1 Inter,sans-serif;color:rgba(255,255,255,.7)}
+.f{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s,border-color .25s}
+.f.on{transform:scale(1.05);box-shadow:0 30px 50px -18px rgba(0,0,0,.85);border-color:rgba(255,255,255,.6);z-index:3}
+.cw{width:560px;display:flex;gap:18px;padding:16px}
+.poster{flex:none;width:300px;border-radius:14px;background:#1c2233 center/cover no-repeat;position:relative;overflow:hidden;display:grid;place-items:center}
+.poster img.ic{width:96px;height:96px}
+.cwt{display:flex;flex-direction:column;justify-content:space-between;padding:4px 0}
+.cwt h2{margin:0}
+.cwt b{display:block;font:600 26px/1.15 Inter,sans-serif;margin-top:10px}
+.cwt p{margin:6px 0 0;font-size:17px;color:rgba(255,255,255,.72)}
+.cwt small{font-size:15px;color:rgba(255,255,255,.65)}
+.wx{width:260px}
+.wx .now{display:flex;align-items:center;gap:10px}
+.wx .deg{font:300 62px/1 "Inter Tight",sans-serif;letter-spacing:-.04em}
+.wx p{margin:6px 0 0;font-size:16px;color:rgba(255,255,255,.82);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hours{display:grid;grid-template-columns:repeat(4,1fr);margin-top:14px;text-align:center;font-size:14px;color:rgba(255,255,255,.7)}
+.hours span{display:block;font-size:17px;color:#fff;font-weight:500}
+.cal{flex:1}
+.cal p{margin:0;font-size:18px;color:rgba(255,255,255,.8);max-width:36ch}
+.cal p+p{margin-top:10px;font-size:15px;color:rgba(255,255,255,.55)}
+.home{width:390px}
+.home p{margin:0;font-size:18px;color:rgba(255,255,255,.8)}
+.home .big{display:flex;align-items:center;gap:16px;margin-top:14px}
+.home small{display:block;margin-top:12px;font-size:15px;color:rgba(255,255,255,.55)}
+.sec{position:absolute;left:96px;right:96px}
+.label{font:600 22px/1 Inter,sans-serif;color:rgba(255,255,255,.78);margin:0 0 22px 2px;height:22px;white-space:nowrap}
+.row{display:flex;gap:28px}
+.grid{display:grid;grid-template-columns:repeat(6,220px);gap:34px 28px}
+.tile{width:220px;height:132px;border-radius:20px;display:grid;place-items:center;background:var(--c,#1c2233);color:var(--t,#fff);font:700 31px/1 "Inter Tight",sans-serif;letter-spacing:-.02em;box-shadow:0 12px 26px -12px rgba(0,0,0,.75);overflow:hidden;white-space:nowrap;position:relative}
+.tile>img.bn{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tile .icw{display:flex;flex-direction:column;align-items:center;gap:8px;font:600 17px/1.1 Inter,sans-serif;max-width:196px}
+.tile .icw img{width:64px;height:64px}
+.tile .icw span{max-width:196px;overflow:hidden;text-overflow:ellipsis}
+.tile em{font-style:normal;font-weight:500;font-size:.62em;opacity:.9}
+.tile::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(115deg,rgba(255,255,255,.32) 0%,rgba(255,255,255,0) 40%);opacity:0;transition:opacity .25s}
+.tile.on{transform:scale(1.13) translateY(-8px)}
+.tile.on::after{opacity:1}
+.tile.mv{animation:wig .22s ease-in-out infinite alternate;outline:3px solid rgba(255,255,255,.85);outline-offset:4px}
+@keyframes wig{from{transform:scale(1.13) translateY(-8px) rotate(-1.6deg)}to{transform:scale(1.13) translateY(-8px) rotate(1.6deg)}}
+.tip{position:absolute;left:0;right:0;top:20px;text-align:center;font:500 20px/1 Inter,sans-serif;opacity:0;transition:opacity .3s;pointer-events:none}
+.tip span{background:rgba(0,0,0,.6);padding:10px 18px;border-radius:99px}
+.tip.show{opacity:1}
+.foot{margin-top:40px;font-size:15px;color:rgba(255,255,255,.5);display:flex;justify-content:space-between;gap:30px}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <img class="ph" id="ph0" alt=""><img class="ph" id="ph1" alt="">
+  <div class="grade" id="grade"></div>
+  <canvas class="fx" id="fx" width="1920" height="1080"></canvas>
+  <div class="veil"></div>
+  <div class="glow" id="glow"></div>
+  <div class="dim"></div>
+  <div class="content" id="content">
+    <div class="hello"><span id="greet">Hola</span><small id="sum"></small></div>
+    <div class="clock"><div class="time" id="time"></div><div class="date" id="date"></div></div>
+    <div class="cards">
+      <section class="glass cw f" id="cw" data-r="0" data-c="0" data-n="Continúa viendo">
+        <div class="poster" id="cwp"></div>
+        <div class="cwt">
+          <div><h2>Continúa viendo</h2><b id="cwn">—</b><p id="cwd"></p></div>
+          <small>OK para volver</small>
+        </div>
+      </section>
+      <section class="glass wx">
+        <h2 id="wxh">Clima</h2>
+        <div class="now"><span id="wxi"></span><div class="deg" id="wxd">–</div></div>
+        <p id="wxt">Buscando el clima…</p>
+        <div class="hours" id="hours"></div>
+      </section>
+      <section class="glass cal"><h2>Calendario</h2><p>Aquí aparecerán tus eventos de iCloud, incluidos los calendarios compartidos.</p><p>Se conecta en la próxima versión.</p></section>
+      <section class="glass home f" id="home" data-r="0" data-c="1" data-n="Casa · Alexa"><h2>Casa · Alexa</h2>
+        <div class="big"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#ffd166" stroke-width="1.8"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg><p>Luces, enchufes y Echo de tu casa</p></div>
+        <small>OK para abrir el panel de dispositivos</small></section>
+    </div>
+    <div class="sec" style="top:735px"><div class="label" id="label"></div><div class="row" id="favs"></div></div>
+    <div class="sec peek" style="top:996px"><div class="label glabel">Todas las apps</div><div class="grid" id="all"></div>
+      <div class="foot glabel"><span id="credit"></span><span id="ver"></span></div></div>
+  </div>
+  <div class="tip" id="tip"><span id="tipt"></span></div>
+</div>
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var esc=function(s){return String(s).replace(/[&<>"']/g,function(m){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]})};
+var TV=window.TV||null;
+
+/* ---------- guardado: en la app (sobrevive con o sin internet) o en el navegador ---------- */
+var store={
+  get:function(k,d){try{var v=TV&&TV.get?TV.get(k):localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
+  set:function(k,v){var s=JSON.stringify(v);try{if(TV&&TV.set)TV.set(k,s);else localStorage.setItem(k,s)}catch(e){}}
+};
+var cfg={};try{cfg=TV?JSON.parse(TV.config()):{}}catch(e){}
+
+/* ---------- fotos: m=mañana t=tarde a=atardecer n=noche · s=soleado c=nublado l=lluvia f=frío ---------- */
+var P=[
+ ["bg1","Lago Louise, Canadá","Chensiyuan · CC BY-SA 4.0","mt","sc"],
+ ["bg2","Pico Viejo, Tenerife","Flocci Nivis · CC BY-SA 4.0","t","s"],
+ ["bg3","Valle de Gavarnie, Pirineos","Moahim · CC BY-SA 4.0","ta","s"],
+ ["bg4","Lago de Sils, Suiza","Hansueli Krapf · CC BY-SA 3.0","mt","s"],
+ ["morning_mist","Goëngarijpsterpoelen, Países Bajos","D. J. Bergsma · CC BY-SA 4.0","m","cf"],
+ ["fog_sun","Uetliberg, Suiza","Kuhnmi · CC BY-SA 4.0","m","c"],
+ ["winter_morning","Beinn an Dothaidh, Escocia","Michal Klajban · CC BY-SA 4.0","m","fs"],
+ ["winter_hut","Angelus Hut, Nueva Zelanda","Michal Klajban · CC BY-SA 4.0","am","f"],
+ ["winter_lake","Burabay, Kazajistán","Kazbekov Nurzhan · CC BY-SA 4.0","t","fc"],
+ ["sunset_pheriche","Pheriche, Nepal","Babin Dulal · CC BY-SA 4.0","a","sf"],
+ ["sunset_fog","Monte Moos, Alemania","Thomas Heins · CC BY 4.0","a","cs"],
+ ["evening_lake","Lago Kathleen, Canadá","Jakub Fryš · CC BY-SA 4.0","at","cl"],
+ ["night_milky","Lago Bontecou, EE. UU.","Juliancolton · CC BY-SA 4.0","n","sf"],
+ ["night_milky2","Vía Láctea, Estonia","Kristian Pikner · CC BY-SA 4.0","n","s"],
+ ["morning_valley","Monument Valley, EE. UU.","King of Hearts · CC BY-SA 4.0","m","s"],
+ ["afternoon_beach","Kaikoura, Nueva Zelanda","Michal Klajban · CC BY-SA 4.0","ta","sf"],
+ ["sunset_island","La Digue, Seychelles","Giles Laurent · CC BY-SA 4.0","a","sc"],
+ ["night_city","Lower Manhattan, Nueva York","Superbass · CC BY-SA 4.0","n","cl"],
+ ["storm_bay","Bahía Amphitheatre, Chipre","Michal Klajban · CC BY-SA 4.0","t","lc"],
+ ["storm_lake","Langweerder Wielen, Países Bajos","D. J. Bergsma · CC BY-SA 4.0","tm","lc"]
+];
+var GRADE={m:"linear-gradient(180deg,#ffe7c4,#fff)",t:"none",a:"linear-gradient(180deg,#ff9a5c,#ffd2a8)",n:"linear-gradient(180deg,#1d2c5c,#3a4a7a)"};
+var GREET={m:"Buenos días",t:"Buenas tardes",a:"Buenas tardes",n:"Buenas noches"};
+var ICON={
+ s:'<svg width="56" height="48" viewBox="0 0 56 48"><circle cx="28" cy="24" r="12" fill="#ffd166"/><g stroke="#ffd166" stroke-width="3" stroke-linecap="round"><path d="M28 4v5M28 39v5M8 24h5M43 24h5M14 10l3.5 3.5M38.5 34.5 42 38M14 38l3.5-3.5M38.5 13.5 42 10"/></g></svg>',
+ n:'<svg width="52" height="48" viewBox="0 0 48 48"><path d="M30 6a18 18 0 1 0 12 30A15 15 0 0 1 30 6z" fill="#e8ecf5"/></svg>',
+ c:'<svg width="58" height="48" viewBox="0 0 110 90"><circle cx="40" cy="36" r="24" fill="#ffd166"/><g fill="#fff"><circle cx="58" cy="58" r="20"/><circle cx="80" cy="54" r="16"/><circle cx="38" cy="64" r="14"/><rect x="38" y="58" width="58" height="20" rx="10"/></g></svg>',
+ l:'<svg width="58" height="48" viewBox="0 0 110 90"><g fill="#d7dde8"><circle cx="50" cy="36" r="20"/><circle cx="74" cy="34" r="16"/><circle cx="32" cy="44" r="14"/><rect x="32" y="38" width="58" height="20" rx="10"/></g><g stroke="#6aa7ff" stroke-width="5" stroke-linecap="round"><path d="M42 66l-5 12M60 66l-5 12M78 66l-5 12"/></g></svg>',
+ f:'<svg width="52" height="48" viewBox="0 0 48 48" stroke="#bfe3ff" stroke-width="3" stroke-linecap="round"><path d="M24 4v40M7 14l34 20M7 34l34-20M24 4l-5 5M24 4l5 5M24 44l-5-5M24 44l5-5"/></svg>'
+};
+/* el clima manda (nunca estrellas con lluvia); dentro de ese clima, las fotos de ese momento del día */
+var pick=function(t,w){var ok=[],same=[];P.forEach(function(p,i){if(p[4].indexOf(w)>=0){ok.push(i);if(p[3].indexOf(t)>=0)same.push(i)}});return same.length?same:ok};
+
+/* ---------- estado del cielo ---------- */
+var sky={t:"t",w:"c",temp:null,sunrise:null,sunset:null,hours:[],desc:"",city:cfg.city||""};
+var timeOfDay=function(){
+  var now=Date.now();
+  if(sky.sunrise&&sky.sunset){
+    var sr=sky.sunrise,ss=sky.sunset;
+    if(now<sr-30*60e3||now>ss+40*60e3)return "n";
+    if(now>ss-75*60e3)return "a";
+    return new Date(now).getHours()<12?"m":"t";
+  }
+  var h=new Date().getHours()+new Date().getMinutes()/60;
+  return h>=6&&h<12?"m":h<17.5?"t":h<19.5?"a":"n";
+};
+
+/* ---------- fondo ---------- */
+var phs=[$("ph0"),$("ph1")],phi=0,pool=[],pi=0,curPhoto=-1,combo="";
+var showPhoto=function(i){
+  if(i===curPhoto)return;curPhoto=i;
+  var p=P[i],tm=p[3].indexOf(sky.t)>=0,next=phs[1-phi];
+  next.onload=function(){
+    next.style.filter=!tm&&sky.t==="n"?"brightness(.55) saturate(.7)":"none";
+    next.classList.add("on");phs[phi].classList.remove("on");phi=1-phi;
+  };
+  next.src="bg/"+p[0]+".jpg";
+  $("grade").style.background=tm?"none":GRADE[sky.t];
+  $("grade").style.opacity=tm||sky.t==="t"?0:(sky.t==="n"?.9:.55);
+  $("credit").textContent="Foto: "+p[1]+" · "+p[2]+" · Wikimedia Commons";
+};
+var applySky=function(){
+  sky.t=timeOfDay();
+  var key=sky.t+sky.w;
+  if(key!==combo){combo=key;pool=pick(sky.t,sky.w);pi=Math.floor(Math.random()*pool.length);showPhoto(pool[pi])}
+  $("greet").textContent=GREET[sky.t];
+  fxMode=sky.w==="l"?"rain":sky.w==="f"&&sky.snow?"snow":"";startFx();
+};
+setInterval(function(){if(pool.length>1&&!document.hidden){pi=(pi+1)%pool.length;showPhoto(pool[pi])}},60000);
+
+/* ---------- lluvia y nieve (solo se anima cuando hace falta) ---------- */
+var cv=$("fx"),cx=cv.getContext("2d"),fxMode="",fxOn=false,parts=[];
+for(var i=0;i<220;i++)parts.push({x:Math.random()*1920,y:Math.random()*1080,v:Math.random(),s:Math.random()});
+var frame=function(){
+  cx.clearRect(0,0,1920,1080);
+  if(!fxMode||document.hidden){fxOn=false;return}
+  if(fxMode==="rain"){cx.strokeStyle="rgba(200,215,235,.35)";cx.lineWidth=1.4;cx.beginPath();parts.forEach(function(p){p.y+=26+p.v*18;p.x-=4;if(p.y>1080){p.y=-40;p.x=Math.random()*2000}cx.moveTo(p.x,p.y);cx.lineTo(p.x-5,p.y+26+p.v*14)});cx.stroke()}
+  else{cx.fillStyle="rgba(255,255,255,.75)";parts.slice(0,140).forEach(function(p){p.y+=.8+p.v*1.4;p.x+=Math.sin((p.y+p.s*300)/60)*.6;if(p.y>1080){p.y=-6;p.x=Math.random()*1920}cx.beginPath();cx.arc(p.x,p.y,1.4+p.s*2.4,0,7);cx.fill()})}
+  requestAnimationFrame(frame);
+};
+var startFx=function(){if(fxMode&&!fxOn){fxOn=true;requestAnimationFrame(frame)}};
+
+/* ---------- clima (Open-Meteo, sin cuenta) ---------- */
+var WMO=function(c){
+  if([71,73,75,77,85,86].indexOf(c)>=0)return ["f","Nieve",true];
+  if(c>=51&&c<=67||c>=80&&c<=82)return ["l",c>=61?"Lluvia":"Llovizna"];
+  if(c>=95)return ["l","Tormenta"];
+  if(c===45||c===48)return ["c","Neblina"];
+  if(c===3)return ["c","Nublado"];
+  if(c===2)return ["c","Parcialmente nublado"];
+  return ["s",c===1?"Mayormente despejado":"Despejado"];
+};
+var locate=function(){
+  if(cfg.lat&&cfg.lon)return Promise.resolve({lat:cfg.lat,lon:cfg.lon,name:cfg.city||""});
+  var saved=store.get("geo",null);
+  var q=cfg.city||(Intl.DateTimeFormat().resolvedOptions().timeZone||"").split("/").pop().replace(/_/g," ");
+  if(saved&&saved.q===q)return Promise.resolve(saved);
+  if(!q)return Promise.reject();
+  return fetch("https://geocoding-api.open-meteo.com/v1/search?count=1&language=es&name="+encodeURIComponent(q))
+    .then(function(r){return r.json()}).then(function(j){var g=j.results&&j.results[0];if(!g)throw 0;
+      var o={q:q,lat:g.latitude,lon:g.longitude,name:g.name};store.set("geo",o);return o});
+};
+var wxAt=0;
+var loadWeather=function(){
+  wxAt=Date.now();
+  locate().then(function(g){
+    sky.city=g.name;
+    return fetch("https://api.open-meteo.com/v1/forecast?latitude="+g.lat+"&longitude="+g.lon+
+      "&current=temperature_2m,weather_code,is_day&hourly=temperature_2m&daily=sunrise,sunset,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=2&timeformat=unixtime")
+      .then(function(r){return r.json()});
+  }).then(function(j){
+    var c=j.current,code=WMO(c.weather_code),temp=Math.round(c.temperature_2m);
+    sky.temp=temp;sky.w=code[0];sky.snow=!!code[2];sky.desc=code[1];
+    if(sky.w==="s"&&temp<=6)sky.w="f"; /* despejado pero helado = frío */
+    if(sky.w==="c"&&temp<=3)sky.w="f";
+    sky.sunrise=j.daily.sunrise[0]*1000;sky.sunset=j.daily.sunset[0]*1000;
+    var hi=Math.round(j.daily.temperature_2m_max[0]),lo=Math.round(j.daily.temperature_2m_min[0]);
+    var now=Date.now()/1000,k=0;while(k<j.hourly.time.length-1&&j.hourly.time[k+1]<=now)k++;
+    $("wxh").textContent="Clima"+(sky.city?" · "+sky.city:"");
+    $("wxi").innerHTML=sky.w==="s"&&!c.is_day?ICON.n:ICON[sky.w];
+    $("wxd").textContent=temp+"°";
+    $("wxt").textContent=sky.desc+" · "+hi+"° / "+lo+"°";
+    $("hours").innerHTML=[0,3,6,9].map(function(o){var t=j.hourly.time[k+o];if(t==null)return "";
+      return "<div>"+new Date(t*1000).getHours()+"h<span>"+Math.round(j.hourly.temperature_2m[k+o])+"°</span></div>"}).join("");
+    $("sum").textContent=temp+"° "+sky.desc.toLowerCase()+(sky.city?" en "+sky.city:"");
+    store.set("wx",{at:Date.now(),w:sky.w,snow:sky.snow,sr:sky.sunrise,ss:sky.sunset});
+    applySky();
+  }).catch(function(){
+    $("wxt").textContent=cfg.city||cfg.lat?"Sin conexión":"Configura tu ciudad";
+  });
+};
+(function(){var o=store.get("wx",null);if(o&&Date.now()-o.at<6*3600e3){sky.w=o.w;sky.snow=o.snow;sky.sunrise=o.sr;sky.sunset=o.ss}})();
+
+/* ---------- reloj ---------- */
+var dias=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"],meses=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+var tick=function(){var d=new Date();$("time").textContent=d.getHours()+":"+String(d.getMinutes()).padStart(2,"0");
+  $("date").textContent=dias[d.getDay()]+", "+d.getDate()+" de "+meses[d.getMonth()];applySky();
+  if(Date.now()-wxAt>20*60e3)loadWeather()};
+
+/* ---------- apps ---------- */
+var HIDE=["app.firetv.home","io.github.toolicious.homeonfire","com.leanbitlab.ltvL"];
+var FAV_DEFAULT=["com.netflix.ninja","com.amazon.firetv.youtube","com.google.android.youtube.tv","com.disney.disneyplus","com.wbd.stream","com.hbo.hbonow","com.amazon.avod.thirdpartyclient","com.apple.atve.amazon.appletv","com.spotify.tv.android"];
+var SETTINGS={pkg:"@settings",name:"Configuración",color:"#2c2c2e",word:"Ajustes"};
+var HOME_PKGS=["com.amazon.smarthomemapviewapp","com.amazon.ftv.smarthome","com.amazon.dee.app"];
+var SAMPLE=[["com.netflix.ninja","Netflix","#141414","NETFLIX","#e50914"],["com.amazon.firetv.youtube","YouTube","#fff","YouTube","#ff0033"],["com.disney.disneyplus","Disney+","linear-gradient(135deg,#0b1c4a,#0d5e7a)","Disney+"],["com.wbd.stream","Max","linear-gradient(135deg,#1a0b3d,#3d1a8c)","max"],["com.amazon.avod.thirdpartyclient","Prime Video","#00a8e1","prime <em>video</em>"],["com.apple.atve.amazon.appletv","Apple TV","#1c1c1e","tv"],["com.spotify.tv.android","Spotify","#121212","Spotify","#1ed760"],["f1","F1 TV","#e10600","F1 <em>TV</em>"],["dazn","DAZN","#0c161c","DAZN","#f7ff1a"],["pp","Paramount+","#0064ff","Paramount+"],["vix","ViX","linear-gradient(135deg,#ff5a1f,#c2185b)","ViX"],["music","Amazon Music","#25d1da","music","#0b2a33"],["air","AirScreen","#f2f2f2","AirScreen","#14a39a"],["dl","Downloader","#e87722","Downloader"]];
+var byPkg={},favs=[],rest=[],homePkg=null;
+
+var readApps=function(){
+  var list=[];
+  if(TV){try{list=JSON.parse(TV.apps())}catch(e){list=[]}}
+  else list=SAMPLE.map(function(s){return {pkg:s[0],name:s[1],color:s[2],word:s[3],text:s[4]}});
+  byPkg={};homePkg=null;
+  list.forEach(function(a){
+    if(HOME_PKGS.indexOf(a.pkg)>=0&&!homePkg)homePkg=a.pkg;
+    if(HIDE.indexOf(a.pkg)<0)byPkg[a.pkg]=a});
+  byPkg[SETTINGS.pkg]=SETTINGS;
+  if(!TV)homePkg="demo";
+  var saved=store.get("order",null),seen={};
+  var keep=function(arr){return (arr||[]).filter(function(p){if(byPkg[p]&&!seen[p]){seen[p]=1;return true}return false})};
+  if(saved){favs=keep(saved.favs);rest=keep(saved.rest)}
+  else{favs=keep(FAV_DEFAULT).slice(0,7);rest=[]}
+  var fresh=Object.keys(byPkg).filter(function(p){return !seen[p]&&p!==SETTINGS.pkg})
+    .sort(function(a,b){return byPkg[a].name.localeCompare(byPkg[b].name,"es")});
+  fresh.forEach(function(p){if(favs.length<7&&!saved)favs.push(p);else rest.push(p)});
+  if(!seen[SETTINGS.pkg])rest.push(SETTINGS.pkg);
+};
+var saveOrder=function(){store.set("order",{favs:favs,rest:rest})};
+
+/* color de brillo: promedio del banner/icono */
+var glowCache={};
+var glowOf=function(a){
+  if(a.text)return a.text;if(a.color&&a.color[0]==="#")return a.color;
+  if(glowCache[a.pkg])return glowCache[a.pkg];
+  if(!a.img)return "#6aa7ff";
+  var im=new Image();im.onload=function(){try{var c=document.createElement("canvas");c.width=c.height=8;var g=c.getContext("2d");g.drawImage(im,0,0,8,8);
+    var d=g.getImageData(0,0,8,8).data,r=0,gg=0,b=0,n=0;for(var i=0;i<d.length;i+=4){if(d[i+3]<128)continue;var mx=Math.max(d[i],d[i+1],d[i+2]),mn=Math.min(d[i],d[i+1],d[i+2]);var w=1+(mx-mn)/16;r+=d[i]*w;gg+=d[i+1]*w;b+=d[i+2]*w;n+=w}
+    if(n){glowCache[a.pkg]="rgb("+Math.round(r/n)+","+Math.round(gg/n)+","+Math.round(b/n)+")";if(cur&&cur.dataset.p===a.pkg)glow.style.setProperty("--glow",glowCache[a.pkg])}}catch(e){}};
+  im.src=a.img;return "#6aa7ff";
+};
+var tile=function(p,r,c){
+  var a=byPkg[p],inner;
+  if(a.img&&a.banner)inner='<img class="bn" src="'+a.img+'" alt="">';
+  else if(a.img)inner='<div class="icw"><img src="'+a.img+'" alt=""><span>'+esc(a.name)+'</span></div>';
+  else inner="<span>"+(a.word||esc(a.name))+"</span>";
+  var st=a.color?"--c:"+a.color+";--t:"+(a.text||"#fff"):"";
+  return '<div class="tile f" data-r="'+r+'" data-c="'+c+'" data-p="'+esc(p)+'" data-n="'+esc(a.name)+'" style="'+st+'">'+inner+"</div>";
+};
+var renderApps=function(){
+  $("favs").innerHTML=favs.map(function(p,i){return tile(p,1,i)}).join("");
+  $("all").innerHTML=rest.map(function(p,i){return tile(p,2+Math.floor(i/6),i%6)}).join("");
+};
+var launch=function(p){
+  if(p===SETTINGS.pkg){if(TV)TV.openSettings();return}
+  if(TV&&!TV.launch(p))toast("No se pudo abrir "+(byPkg[p]?byPkg[p].name:p));
+};
+
+/* ---------- continúa viendo ---------- */
+var lastPkg=null;
+var ago=function(ms){var m=Math.round((Date.now()-ms)/60000);if(m<2)return "hace un momento";if(m<60)return "hace "+m+" min";var h=Math.round(m/60);if(h<24)return "hace "+h+" h";var d=Math.round(h/24);return d===1?"ayer":"hace "+d+" días"};
+var renderCW=function(){
+  var o=null;
+  if(TV){try{var s=TV.lastApp();o=s?JSON.parse(s):null}catch(e){}}
+  else o={pkg:"com.netflix.ninja",last:Date.now()-2*3600e3};
+  var a=o&&byPkg[o.pkg];lastPkg=a?o.pkg:null;
+  var pp=$("cwp");
+  if(!a){pp.style.backgroundImage="";pp.style.background="#1c2233";pp.innerHTML="";$("cwn").textContent="Nada reciente";$("cwd").textContent="Lo último que veas aparecerá aquí";return}
+  pp.innerHTML="";pp.style.background="";
+  if(a.img&&a.banner)pp.style.backgroundImage="url("+a.img+")";
+  else if(a.img){pp.style.backgroundImage="";pp.innerHTML='<img class="ic" src="'+a.img+'" alt="">'}
+  else{pp.style.background=a.color;pp.innerHTML='<span class="tile" style="background:none;box-shadow:none;--t:'+(a.text||"#fff")+'"><span>'+a.word+"</span></span>"}
+  $("cwn").textContent=a.name;$("cwd").textContent="Abierta "+ago(o.last);
+};
+
+/* ---------- foco con el control ---------- */
+var stage=$("stage"),content=$("content"),label=$("label"),glow=$("glow"),cur=null,moving=false;
+var all=function(){return Array.prototype.slice.call(stage.querySelectorAll(".f"))};
+var at=function(r,c){return all().filter(function(x){return +x.dataset.r===r&&+x.dataset.c===c})[0]};
+var mid=function(e){var b=e.getBoundingClientRect();return b.left+b.width/2};
+var setFocus=function(e){
+  if(!e)return;cur=e;all().forEach(function(x){x.classList.toggle("on",x===e)});
+  var r=+e.dataset.r,down=r>=2;stage.classList.toggle("down",down);
+  content.style.transform=down?"translateY("+(-560-Math.max(0,r-4)*166)+"px)":"";
+  if(r===1)label.textContent=e.dataset.n;
+  else if(r===0)label.textContent="";
+  var a=byPkg[e.dataset.p];glow.style.setProperty("--glow",a?glowOf(a):e.id==="home"?"#ffd166":"#6aa7ff");
+  if(e.id==="cw"&&lastPkg)glow.style.setProperty("--glow",glowOf(byPkg[lastPkg]));
+  e.classList.toggle("mv",moving);
+};
+var loc=function(){var r=+cur.dataset.r,c=+cur.dataset.c;return r===1?["f",c]:["a",(r-2)*6+c]};
+var focusAt=function(l,i){setFocus(l==="f"?at(1,i):at(2+Math.floor(i/6),i%6))};
+var shift=function(k){
+  var L=loc(),l=L[0],i=L[1],arr=l==="f"?favs:rest,j,a;
+  if(k==="ArrowLeft"||k==="ArrowRight"){j=i+(k==="ArrowRight"?1:-1);if(j<0||j>=arr.length)return;a=arr[i];arr[i]=arr[j];arr[j]=a;renderApps();focusAt(l,j)}
+  else if(k==="ArrowDown"){
+    if(l==="f"){a=favs.splice(i,1)[0];j=Math.min(i,rest.length);rest.splice(j,0,a);renderApps();focusAt("a",j)}
+    else if(i+6<rest.length){a=rest[i];rest[i]=rest[i+6];rest[i+6]=a;renderApps();focusAt("a",i+6)}}
+  else if(k==="ArrowUp"){
+    if(l==="a"&&i>=6){a=rest[i];rest[i]=rest[i-6];rest[i-6]=a;renderApps();focusAt("a",i-6)}
+    else if(l==="a"){a=rest.splice(i,1)[0];j=Math.min(i,favs.length);favs.splice(j,0,a);if(favs.length>7)rest.unshift(favs.pop());renderApps();focusAt("f",Math.min(j,favs.length-1))}}
+  saveOrder();
+};
+var tipT=null;
+var toast=function(t,stay){$("tipt").textContent=t;$("tip").classList.add("show");clearTimeout(tipT);if(!stay)tipT=setTimeout(function(){$("tip").classList.remove("show")},2500)};
+var setMoving=function(v){
+  if(v&&!cur.classList.contains("tile"))return;
+  moving=v;cur.classList.toggle("mv",v);
+  if(v)toast("Moviendo "+cur.dataset.n+" · flechas para moverla, OK para soltar",true);else{$("tip").classList.remove("show");saveOrder()}
+};
+var activate=function(){
+  if(cur.id==="cw"){if(lastPkg)launch(lastPkg);return}
+  if(cur.id==="home"){if(homePkg&&TV)launch(homePkg);else if(TV)toast("No encontré el panel de Casa en este Fire TV");return}
+  cur.animate&&cur.animate([{opacity:1},{opacity:.7},{opacity:1}],{duration:200});
+  launch(cur.dataset.p);
+};
+var move=function(k){
+  if(moving){if(k==="Enter"||k==="Hold"||k==="Back")setMoving(false);else shift(k);return}
+  if(k==="Hold"){setMoving(true);return}
+  if(k==="Enter"){activate();return}
+  var r=+cur.dataset.r,c=+cur.dataset.c;
+  if(k==="ArrowLeft"||k==="ArrowRight"){setFocus(at(r,c+(k==="ArrowRight"?1:-1))||cur)}
+  else{var nr=r+(k==="ArrowDown"?1:-1),row=all().filter(function(x){return +x.dataset.r===nr});if(!row.length)return;
+    var x0=mid(cur);setFocus(row.reduce(function(b,x){return Math.abs(mid(x)-x0)<Math.abs(mid(b)-x0)?x:b}))}
+};
+
+/* teclas del control: mantener OK 0.6 s = mover la app */
+var holdT=null,held=false;
+document.addEventListener("keydown",function(e){
+  var k=e.key===" "||e.keyCode===23?"Enter":e.key;
+  if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Enter"].indexOf(k)<0)return;
+  e.preventDefault();
+  if(k==="Enter"){if(e.repeat||holdT)return;held=false;holdT=setTimeout(function(){held=true;move("Hold")},600);return}
+  move(k);
+});
+document.addEventListener("keyup",function(e){
+  var k=e.key===" "||e.keyCode===23?"Enter":e.key;
+  if(k==="Enter"&&holdT){e.preventDefault();clearTimeout(holdT);holdT=null;if(!held)move("Enter")}
+});
+document.addEventListener("click",function(e){var t=e.target.closest(".f");if(t){if(t===cur)move("Enter");else setFocus(t)}});
+
+/* ganchos que llama la app de Android */
+window.onTVBack=function(){
+  if(moving){setMoving(false);return}
+  if(+cur.dataset.r>=2){focusAt("f",Math.min(+cur.dataset.c,favs.length-1));return}
+  if(+cur.dataset.r!==1)focusAt("f",0);
+};
+window.onTVMenu=function(){if(moving)setMoving(false);else setMoving(true)};
+window.onTVResume=function(){
+  var p=cur&&cur.dataset.p,L=cur?[+cur.dataset.r,+cur.dataset.c]:[1,0];
+  readApps();renderApps();renderCW();
+  var e=(p&&stage.querySelector('.f[data-p="'+p.replace(/"/g,"")+'"]'))||at(L[0],L[1])||at(1,0);
+  setFocus(e);tick();
+};
+document.addEventListener("keydown",function(e){if(e.key==="Escape"||e.key==="Backspace")window.onTVBack()});
+
+/* ---------- escala a la pantalla ---------- */
+var fit=function(){var s=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform="translate("+(innerWidth-1920*s)/2+"px,"+(innerHeight-1080*s)/2+"px) scale("+s+")"};
+addEventListener("resize",fit);fit();
+
+/* ---------- arranque ---------- */
+$("ver").textContent=(cfg.version?"v"+cfg.version:"vista previa")+(cfg.local?" · sin conexión":"");
+readApps();renderApps();renderCW();
+setFocus(at(1,0)||at(0,0));
+applySky();tick();setInterval(tick,15000);
+document.addEventListener("visibilitychange",function(){if(!document.hidden)startFx()});
+})();
+</script>
+</body>
+</html>
