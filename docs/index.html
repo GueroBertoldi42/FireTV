@@ -60,11 +60,12 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 .sec{position:absolute;left:96px;right:96px}
 .label{font:600 22px/1 Inter,sans-serif;color:rgba(255,255,255,.78);margin:0 0 22px 2px;height:22px;white-space:nowrap}
 .row{display:flex;gap:28px}
-.grid{display:grid;grid-template-columns:repeat(6,220px);gap:34px 28px}
+.grid{display:grid;grid-template-columns:repeat(7,220px);gap:34px 28px}
 .tile{width:220px;height:132px;border-radius:20px;display:grid;place-items:center;background:var(--c,#1c2233);color:var(--t,#fff);font:700 31px/1 "Inter Tight",sans-serif;letter-spacing:-.02em;box-shadow:0 12px 26px -12px rgba(0,0,0,.75);overflow:hidden;white-space:nowrap;position:relative}
 .tile>img.bn{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .tile .icw{display:flex;flex-direction:column;align-items:center;gap:8px;font:600 17px/1.1 Inter,sans-serif;max-width:196px}
-.tile .icw img{width:64px;height:64px}
+.tile .icw img{width:72px;height:72px;border-radius:16px}
+.tile>img.fb{height:100%;width:auto}
 .tile .icw span{max-width:196px;overflow:hidden;text-overflow:ellipsis}
 .tile em{font-style:normal;font-weight:500;font-size:.62em;opacity:.9}
 .tile::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(115deg,rgba(255,255,255,.32) 0%,rgba(255,255,255,0) 40%);opacity:0;transition:opacity .25s}
@@ -75,6 +76,21 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 .tip{position:absolute;left:0;right:0;top:20px;text-align:center;font:500 20px/1 Inter,sans-serif;opacity:0;transition:opacity .3s;pointer-events:none}
 .tip span{background:rgba(0,0,0,.6);padding:10px 18px;border-radius:99px}
 .tip.show{opacity:1}
+.modal{position:absolute;inset:0;display:none;place-items:center;background:rgba(3,6,12,.55);z-index:20}
+.modal.show{display:grid}
+.mbox{width:1120px;max-height:820px;border-radius:30px;padding:44px 52px;background:rgba(22,27,40,.92);border:1px solid rgba(255,255,255,.18);box-shadow:0 40px 90px -20px #000}
+@supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)){.mbox{background:rgba(22,27,40,.70);backdrop-filter:blur(40px) saturate(160%);-webkit-backdrop-filter:blur(40px) saturate(160%)}}
+.mbox h3{margin:0 0 6px;font:600 44px/1.1 "Inter Tight",sans-serif;letter-spacing:-.02em}
+.mbox .msub{margin:0 0 30px;font-size:22px;color:rgba(255,255,255,.65)}
+.mlist{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.mi{display:flex;align-items:center;gap:18px;padding:18px 22px;border-radius:18px;background:rgba(255,255,255,.06);font:500 24px/1.2 Inter,sans-serif;transition:background .2s,transform .2s}
+.mi svg{flex:none}
+.mi.on{background:rgba(255,255,255,.92);color:#0b1020;transform:scale(1.03)}
+.mi.on svg{stroke:#0b1020}
+.msteps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.msteps div{padding:22px;border-radius:18px;background:rgba(255,255,255,.06);font-size:19px;line-height:1.45;color:rgba(255,255,255,.8)}
+.msteps b{display:block;font:600 22px/1.2 Inter,sans-serif;color:#fff;margin-bottom:8px}
+.mhint{margin:28px 0 0;font-size:18px;color:rgba(255,255,255,.55)}
 .foot{margin-top:40px;font-size:15px;color:rgba(255,255,255,.5);display:flex;justify-content:space-between;gap:30px}
 </style>
 </head>
@@ -103,8 +119,8 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
         <p id="wxt">Buscando el clima…</p>
         <div class="hours" id="hours"></div>
       </section>
-      <section class="glass cal"><h2>Calendario</h2><p>Aquí aparecerán tus eventos de iCloud, incluidos los calendarios compartidos.</p><p>Se conecta en la próxima versión.</p></section>
-      <section class="glass home f" id="home" data-r="0" data-c="1" data-n="Casa · Alexa"><h2>Casa · Alexa</h2>
+      <section class="glass cal f" id="cal" data-r="0" data-c="1" data-n="Calendario"><h2>Calendario · sin conectar</h2><p>Aquí aparecerán tus eventos de iCloud, incluidos los calendarios compartidos.</p><p>OK para ver cómo conectarlo</p></section>
+      <section class="glass home f" id="home" data-r="0" data-c="2" data-n="Casa · Alexa"><h2>Casa · Alexa</h2>
         <div class="big"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#ffd166" stroke-width="1.8"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg><p>Luces, enchufes y Echo de tu casa</p></div>
         <small>OK para abrir el panel de dispositivos</small></section>
     </div>
@@ -112,6 +128,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
     <div class="sec peek" style="top:996px"><div class="label glabel">Todas las apps</div><div class="grid" id="all"></div>
       <div class="foot glabel"><span id="credit"></span><span id="ver"></span></div></div>
   </div>
+  <div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
   <div class="tip" id="tip"><span id="tipt"></span></div>
 </div>
 <script>
@@ -270,6 +287,7 @@ var tick=function(){var d=new Date();$("time").textContent=d.getHours()+":"+Stri
   if(Date.now()-wxAt>20*60e3)loadWeather()};
 
 /* ---------- apps ---------- */
+var COLS=7; /* favoritas y todas las apps comparten la misma cuadrícula */
 var HIDE=["app.firetv.home","io.github.toolicious.homeonfire","com.leanbitlab.ltvL"];
 var FAV_DEFAULT=["com.netflix.ninja","com.amazon.firetv.youtube","com.google.android.youtube.tv","com.disney.disneyplus","com.wbd.stream","com.hbo.hbonow","com.amazon.firebat","com.amazon.avod.thirdpartyclient","com.apple.atve.amazon.appletv","com.spotify.tv.android"];
 var SETTINGS={pkg:"@settings",name:"Configuración",color:"#2c2c2e",word:"Ajustes"};
@@ -301,7 +319,7 @@ var saveOrder=function(){store.set("order",{favs:favs,rest:rest})};
 /* color de brillo: promedio del banner/icono */
 var glowCache={};
 var glowOf=function(a){
-  if(a.text)return a.text;if(a.color&&a.color[0]==="#")return a.color;
+  if(a.text)return a.text;if(a.color&&a.color[0]==="#")return a.color;if(a.bg)return a.bg;
   if(glowCache[a.pkg])return glowCache[a.pkg];
   if(!a.img)return "#6aa7ff";
   var im=new Image();im.onload=function(){try{var c=document.createElement("canvas");c.width=c.height=8;var g=c.getContext("2d");g.drawImage(im,0,0,8,8);
@@ -312,17 +330,18 @@ var glowOf=function(a){
 var tile=function(p,r,c){
   var a=byPkg[p],inner;
   if(a.img&&a.banner)inner='<img class="bn" src="'+a.img+'" alt="">';
+  else if(a.img&&a.bg)inner='<img class="fb" src="'+a.img+'" alt="">';
   else if(a.img)inner='<div class="icw"><img src="'+a.img+'" alt=""><span>'+esc(a.name)+'</span></div>';
   else inner="<span>"+(a.word||esc(a.name))+"</span>";
-  var st=a.color?"--c:"+a.color+";--t:"+(a.text||"#fff"):"";
+  var st=a.color?"--c:"+a.color+";--t:"+(a.text||"#fff"):a.bg?"--c:"+a.bg:"";
   return '<div class="tile f" data-r="'+r+'" data-c="'+c+'" data-p="'+esc(p)+'" data-n="'+esc(a.name)+'" style="'+st+'">'+inner+"</div>";
 };
 var renderApps=function(){
   $("favs").innerHTML=favs.map(function(p,i){return tile(p,1,i)}).join("");
-  $("all").innerHTML=rest.map(function(p,i){return tile(p,2+Math.floor(i/6),i%6)}).join("");
+  $("all").innerHTML=rest.map(function(p,i){return tile(p,2+Math.floor(i/COLS),i%COLS)}).join("");
 };
 var launch=function(p){
-  if(p===SETTINGS.pkg){if(TV)TV.openSettings();return}
+  if(p===SETTINGS.pkg){openSettingsMenu();return}
   if(TV&&!TV.launch(p))toast("No se pudo abrir "+(byPkg[p]?byPkg[p].name:p));
 };
 
@@ -338,9 +357,50 @@ var renderCW=function(){
   if(!a){pp.style.backgroundImage="";pp.style.background="#1c2233";pp.innerHTML="";$("cwn").textContent="Nada reciente";$("cwd").textContent="Lo último que veas aparecerá aquí";return}
   pp.innerHTML="";pp.style.background="";
   if(a.img&&a.banner)pp.style.backgroundImage="url("+a.img+")";
+  else if(a.img&&a.bg){pp.style.backgroundImage="";pp.style.background=a.bg;pp.innerHTML='<img class="ic" style="width:180px;height:180px" src="'+a.img+'" alt="">'}
   else if(a.img){pp.style.backgroundImage="";pp.innerHTML='<img class="ic" src="'+a.img+'" alt="">'}
   else{pp.style.background=a.color;pp.innerHTML='<span class="tile" style="background:none;box-shadow:none;--t:'+(a.text||"#fff")+'"><span>'+a.word+"</span></span>"}
   $("cwn").textContent=a.name;$("cwd").textContent="Abierta "+ago(o.last);
+};
+
+/* ---------- ventanas (calendario, ajustes) ---------- */
+var SVG=function(d){return '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+d+"</svg>"};
+var SETTINGS_ITEMS=[
+ ["Red","com.amazon.tv.settings.v2/.tv.network.NetworkActivity",SVG('<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/>')],
+ ["Pantalla y sonidos","com.amazon.tv.settings.v2/.tv.display_sounds.DisplayAndSoundsActivity",SVG('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/>')],
+ ["Aplicaciones","com.amazon.tv.settings.v2/.tv.applications.ApplicationsActivity",SVG('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>')],
+ ["Controles y Bluetooth","com.amazon.tv.settings.v2/.tv.controllers_bluetooth_devices.ControllersAndBluetoothActivity",SVG('<rect x="7" y="2" width="10" height="20" rx="5"/><circle cx="12" cy="8" r="2"/>')],
+ ["Mi Fire TV","com.amazon.tv.settings.v2/.tv.device.DeviceActivity",SVG('<rect x="2" y="9" width="20" height="6" rx="2"/><circle cx="6" cy="12" r=".8"/>')],
+ ["Preferencias","com.amazon.tv.settings.v2/.tv.preferences.PreferencesActivity",SVG('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>')],
+ ["Accesibilidad","com.amazon.tv.settings.v2/.tv.accessibility.AccessibilityActivity",SVG('<circle cx="12" cy="4.5" r="1.8"/><path d="M5 8l7 1.5L19 8M12 9.5V15l-3 6M12 15l3 6"/>')],
+ ["Mi cuenta","com.amazon.tv.settings.v2/.tv.my_account.MyAccountActivity",SVG('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>')]
+];
+var modal=null;
+var openModal=function(m){modal=m;$("mbox").innerHTML=m.html;$("modal").classList.add("show");m.idx=0;paintModal()};
+var closeModal=function(){modal=null;$("modal").classList.remove("show")};
+var paintModal=function(){if(!modal||!modal.items)return;Array.prototype.forEach.call($("mbox").querySelectorAll(".mi"),function(x,i){x.classList.toggle("on",i===modal.idx)})};
+var modalKey=function(k){
+  if(k==="Back"){closeModal();return}
+  if(!modal.items){if(k==="Enter")closeModal();return}
+  var n=modal.items.length,i=modal.idx;
+  if(k==="ArrowRight"&&i%2===0&&i+1<n)i++;else if(k==="ArrowLeft"&&i%2===1)i--;else if(k==="ArrowDown"&&i+2<n)i+=2;else if(k==="ArrowUp"&&i>=2)i-=2;
+  else if(k==="Enter"){var it=modal.items[i];closeModal();it.run();return}
+  modal.idx=i;paintModal();
+};
+var openSettingsMenu=function(){
+  var items=SETTINGS_ITEMS.map(function(x){return {run:function(){if(TV&&!TV.openComponent(x[1]))toast("No se pudo abrir "+x[0])}}});
+  items.push({run:function(){if(TV&&!TV.openSettings())toast("No se pudo abrir Ajustes")}});
+  openModal({items:items,html:'<h3>Ajustes</h3><p class="msub">Abre directo la sección del Fire TV que necesitas</p><div class="mlist">'+
+    SETTINGS_ITEMS.map(function(x){return '<div class="mi">'+x[2]+"<span>"+esc(x[0])+"</span></div>"}).join("")+
+    '<div class="mi">'+SVG('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>')+"<span>Todos los ajustes</span></div></div>"+
+    '<p class="mhint">Flechas para elegir · OK para abrir · Atrás para cerrar</p>'});
+};
+var openCalendar=function(){
+  openModal({html:'<h3>Calendario</h3><p class="msub">Sin conectar · tus calendarios de iCloud, incluidos los compartidos contigo</p>'+
+    '<div class="msteps"><div><b>1. Contraseña de app</b>En tu iPhone: Ajustes → tu nombre → Inicio de sesión y seguridad → Contraseñas específicas de app → crear “Fire TV”. Tu contraseña real nunca se usa y la puedes revocar.</div>'+
+    '<div><b>2. Conectar desde el iPhone</b>La tele mostrará un código QR. Lo escaneas y, en una página dentro de tu red de casa, escribes tu Apple ID y esa contraseña de app.</div>'+
+    '<div><b>3. Elegir calendarios</b>Activas cuáles se ven (Familia, Personal…). Aquí aparecerán los eventos de hoy y de los próximos días, y se actualizan cada 15 minutos.</div></div>'+
+    '<p class="mhint">La conexión con iCloud llega en la próxima actualización · OK o Atrás para cerrar</p>'});
 };
 
 /* ---------- foco con el control ---------- */
@@ -355,19 +415,20 @@ var setFocus=function(e){
   if(r===1)label.textContent=e.dataset.n;
   else if(r===0)label.textContent="";
   var a=byPkg[e.dataset.p];glow.style.setProperty("--glow",a?glowOf(a):e.id==="home"?"#ffd166":"#6aa7ff");
+  if(e.id==="cal")glow.style.setProperty("--glow","#ff9f0a");
   if(e.id==="cw"&&lastPkg)glow.style.setProperty("--glow",glowOf(byPkg[lastPkg]));
   e.classList.toggle("mv",moving);
 };
-var loc=function(){var r=+cur.dataset.r,c=+cur.dataset.c;return r===1?["f",c]:["a",(r-2)*6+c]};
-var focusAt=function(l,i){setFocus(l==="f"?at(1,i):at(2+Math.floor(i/6),i%6))};
+var loc=function(){var r=+cur.dataset.r,c=+cur.dataset.c;return r===1?["f",c]:["a",(r-2)*COLS+c]};
+var focusAt=function(l,i){setFocus(l==="f"?at(1,i):at(2+Math.floor(i/COLS),i%COLS))};
 var shift=function(k){
   var L=loc(),l=L[0],i=L[1],arr=l==="f"?favs:rest,j,a;
   if(k==="ArrowLeft"||k==="ArrowRight"){j=i+(k==="ArrowRight"?1:-1);if(j<0||j>=arr.length)return;a=arr[i];arr[i]=arr[j];arr[j]=a;renderApps();focusAt(l,j)}
   else if(k==="ArrowDown"){
     if(l==="f"){a=favs.splice(i,1)[0];j=Math.min(i,rest.length);rest.splice(j,0,a);renderApps();focusAt("a",j)}
-    else if(i+6<rest.length){a=rest[i];rest[i]=rest[i+6];rest[i+6]=a;renderApps();focusAt("a",i+6)}}
+    else if(i+COLS<rest.length){a=rest[i];rest[i]=rest[i+COLS];rest[i+COLS]=a;renderApps();focusAt("a",i+COLS)}}
   else if(k==="ArrowUp"){
-    if(l==="a"&&i>=6){a=rest[i];rest[i]=rest[i-6];rest[i-6]=a;renderApps();focusAt("a",i-6)}
+    if(l==="a"&&i>=COLS){a=rest[i];rest[i]=rest[i-COLS];rest[i-COLS]=a;renderApps();focusAt("a",i-COLS)}
     else if(l==="a"){a=rest.splice(i,1)[0];j=Math.min(i,favs.length);favs.splice(j,0,a);if(favs.length>7)rest.unshift(favs.pop());renderApps();focusAt("f",Math.min(j,favs.length-1))}}
   saveOrder();
 };
@@ -380,11 +441,13 @@ var setMoving=function(v){
 };
 var activate=function(){
   if(cur.id==="cw"){if(lastPkg)launch(lastPkg);return}
+  if(cur.id==="cal"){openCalendar();return}
   if(cur.id==="home"){if(homePkg&&TV)launch(homePkg);else if(TV)toast("No encontré el panel de Casa en este Fire TV");return}
   cur.animate&&cur.animate([{opacity:1},{opacity:.7},{opacity:1}],{duration:200});
   launch(cur.dataset.p);
 };
 var move=function(k){
+  if(modal){if(k!=="Hold")modalKey(k);return}
   if(moving){if(k==="Enter"||k==="Hold"||k==="Back")setMoving(false);else shift(k);return}
   if(k==="Hold"){setMoving(true);return}
   if(k==="Enter"){activate();return}
@@ -412,11 +475,12 @@ document.addEventListener("click",function(e){var t=e.target.closest(".f");if(t)
 /* ganchos que llama la app de Android */
 window.onTVHold=function(){if(held||!holdT)return;clearTimeout(holdT);held=true;move("Hold")};
 window.onTVBack=function(){
+  if(modal){closeModal();return}
   if(moving){setMoving(false);return}
   if(+cur.dataset.r>=2){focusAt("f",Math.min(+cur.dataset.c,favs.length-1));return}
   if(+cur.dataset.r!==1)focusAt("f",0);
 };
-window.onTVMenu=function(){if(moving)setMoving(false);else setMoving(true)};
+window.onTVMenu=function(){if(modal)return;if(moving)setMoving(false);else setMoving(true)};
 window.onTVResume=function(){
   var p=cur&&cur.dataset.p,L=cur?[+cur.dataset.r,+cur.dataset.c]:[1,0];
   readApps();renderApps();renderCW();

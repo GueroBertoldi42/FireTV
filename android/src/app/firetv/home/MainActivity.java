@@ -149,19 +149,45 @@ public class MainActivity extends Activity {
         ed.apply();
     }
 
-    private String encode(Drawable d, int w, int h) {
-        Bitmap b;
+    private Bitmap render(Drawable d, int w, int h) {
         if (d instanceof BitmapDrawable && ((BitmapDrawable) d).getBitmap() != null) {
-            b = Bitmap.createScaledBitmap(((BitmapDrawable) d).getBitmap(), w, h, true);
-        } else {
-            b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-            Canvas c = new Canvas(b);
-            d.setBounds(0, 0, w, h);
-            d.draw(c);
+            return Bitmap.createScaledBitmap(((BitmapDrawable) d).getBitmap(), w, h, true);
         }
+        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        d.setBounds(0, 0, w, h);
+        d.draw(c);
+        return b;
+    }
+
+    private String dataUrl(Bitmap b) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         b.compress(Bitmap.CompressFormat.PNG, 100, out);
         return "data:image/png;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+    }
+
+    private String encode(Drawable d, int w, int h) { return dataUrl(render(d, w, h)); }
+
+    /** Icono en la mejor resolución disponible (el de 160 dpi se ve borroso en la tele). */
+    private Drawable bigIcon(PackageManager pm, ResolveInfo ri, ApplicationInfo ai) {
+        try {
+            int res = ri.activityInfo.getIconResource();
+            if (res == 0) res = ai.icon;
+            if (res != 0) {
+                Drawable d = pm.getResourcesForApplication(ai).getDrawableForDensity(res, android.util.DisplayMetrics.DENSITY_XXXHIGH, null);
+                if (d != null) return d;
+            }
+        } catch (Exception ignored) { }
+        return ri.loadIcon(pm);
+    }
+
+    /** Icono que llena todo el cuadro (como Xbox): devuelve su color de fondo, si no, null. */
+    private String fullBleedColor(Bitmap b) {
+        int w = b.getWidth(), h = b.getHeight(), m = w / 10;
+        int[][] pts = {{m, m}, {w - m, m}, {m, h - m}, {w - m, h - m}, {2, h / 2}, {w - 3, h / 2}};
+        for (int[] p : pts) if (Color.alpha(b.getPixel(p[0], p[1])) < 250) return null;
+        int c = b.getPixel(2, h / 2);
+        return String.format("#%06X", c & 0xFFFFFF);
     }
 
     /** Banner sin logo (un solo color): mejor mostrar el icono con el nombre. */
@@ -208,11 +234,18 @@ public class MainActivity extends Activity {
                         if (img == null) {
                             Drawable d = ri.activityInfo.loadBanner(pm);
                             if (d == null) d = pm.getApplicationBanner(ai);
-                            img = d != null && !isFlat(d) ? "B" + encode(d, 320, 180) : "I" + encode(ri.loadIcon(pm), 144, 144);
+                            if (d != null && !isFlat(d)) img = "B|" + encode(d, 320, 180);
+                            else {
+                                Bitmap ib = render(bigIcon(pm, ri, ai), 192, 192);
+                                String bg = fullBleedColor(ib);
+                                img = (bg != null ? "F" + bg : "I") + "|" + dataUrl(ib);
+                            }
                             imageCache.put(key, img);
                         }
-                        o.put("img", img.substring(1));
+                        int bar = img.indexOf('|');
+                        o.put("img", img.substring(bar + 1));
                         o.put("banner", img.charAt(0) == 'B');
+                        if (img.charAt(0) == 'F') o.put("bg", img.substring(1, bar));
                         arr.put(o);
                     } catch (Exception ignored) { }
                 }
@@ -222,18 +255,40 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean launch(String pkg) {
-            PackageManager pm = getPackageManager();
-            Intent i = pm.getLeanbackLaunchIntentForPackage(pkg);
-            if (i == null) i = pm.getLaunchIntentForPackage(pkg);
-            if (i == null) return false;
-            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(i);
-            return true;
+            try {
+                PackageManager pm = getPackageManager();
+                Intent i = pm.getLeanbackLaunchIntentForPackage(pkg);
+                if (i == null) i = pm.getLaunchIntentForPackage(pkg);
+                if (i == null) return false;
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        /** Abre una pantalla concreta, p. ej. "com.amazon.tv.settings.v2/.tv.network.NetworkActivity". */
+        @JavascriptInterface
+        public boolean openComponent(String flat) {
+            try {
+                android.content.ComponentName cn = android.content.ComponentName.unflattenFromString(flat);
+                if (cn == null) return false;
+                startActivity(new Intent(Intent.ACTION_MAIN).setComponent(cn).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
         }
 
         @JavascriptInterface
-        public void openSettings() {
-            startActivity(new Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        public boolean openSettings() {
+            try {
+                startActivity(new Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
         }
 
         /** Última app usada en 3 días (sin contar inicios ni ajustes). Requiere GET_USAGE_STATS. */
