@@ -37,7 +37,7 @@ public final class CalDav {
 
     public static final class Cal {
         public String href, name, color;
-        Cal(String h, String n, String c) { href = h; name = n; color = c; }
+        public Cal(String h, String n, String c) { href = h; name = n; color = c; }
     }
 
     public static final class Event {

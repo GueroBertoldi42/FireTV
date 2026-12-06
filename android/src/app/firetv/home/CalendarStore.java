@@ -71,7 +71,7 @@ final class CalendarStore {
         setup = null;
     }
 
-    private void save(String user, String pass, List<CalDav.Cal> chosen) {
+    void save(String user, String pass, List<CalDav.Cal> chosen) {
         try {
             JSONObject cred = new JSONObject().put("user", user).put("pass", pass);
             JSONArray cals = new JSONArray();

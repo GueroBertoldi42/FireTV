@@ -43,7 +43,13 @@ public final class CalSetupServer {
     private String pendingUser, pendingPass;
     private List<CalDav.Cal> pendingCals = Collections.emptyList();
 
-    public CalSetupServer(String caldavBase, Listener l) {
+    private final boolean onMac;
+
+    public CalSetupServer(String caldavBase, Listener l) { this(caldavBase, l, false); }
+
+    /** onMac = página solo en esta computadora (127.0.0.1), para conectar sin usar la tele. */
+    public CalSetupServer(String caldavBase, Listener l, boolean onMac) {
+        this.onMac = onMac;
         this.caldavBase = caldavBase;
         this.listener = l;
         SecureRandom r = new SecureRandom();
@@ -59,10 +65,10 @@ public final class CalSetupServer {
 
     /** Arranca y devuelve la dirección para el teléfono (o null si no hay red). */
     public synchronized String start() throws IOException {
-        String ip = lanAddress();
+        String ip = onMac ? "127.0.0.1" : lanAddress();
         if (ip == null) return null;
         for (int port = 8080; port <= 8090 && server == null; port++) {
-            try { server = new ServerSocket(port, 8); } catch (IOException ignored) { }
+            try { server = onMac ? new ServerSocket(port, 8, InetAddress.getLoopbackAddress()) : new ServerSocket(port, 8); } catch (IOException ignored) { }
         }
         if (server == null) throw new IOException("Sin puerto libre");
         state = WAITING;
@@ -117,7 +123,11 @@ public final class CalSetupServer {
 
             String root = "/" + token;
             if (method.equals("GET") && (path.equals(root) || path.equals(root + "/"))) {
-                send(s, 200, "text/html; charset=utf-8", PAGE);
+                send(s, 200, "text/html; charset=utf-8", onMac ? PAGE
+                        .replace("Esta página vive en tu Fire TV, dentro de tu red de casa, y se cierra sola en unos minutos. La contraseña de app se guarda cifrada solo en la tele.",
+                                "Esta página vive solo en tu Mac y se cierra sola en unos minutos. La contraseña de app se guarda en el llavero de tu Mac y luego, cifrada, solo en la tele.")
+                        .replace("Ya puedes cerrar esta página. Tus eventos aparecerán en la tele en unos segundos.",
+                                "Quedó guardado en el llavero de tu Mac. Se pasa a la tele cuando la actualicemos, sin abrir nada en pantalla. Ya puedes cerrar esta pestaña.") : PAGE);
             } else if (method.equals("POST") && path.equals(root + "/connect")) {
                 connect(s, form.get("user"), form.get("pass"));
             } else if (method.equals("POST") && path.equals(root + "/save")) {
