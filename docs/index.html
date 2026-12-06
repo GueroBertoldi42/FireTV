@@ -36,22 +36,22 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 .glass h2{margin:0 0 10px;font:600 15px/1 Inter,sans-serif;color:rgba(255,255,255,.7)}
 .f{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s,border-color .25s}
 .f.on{transform:scale(1.05);box-shadow:0 30px 50px -18px rgba(0,0,0,.85);border-color:rgba(255,255,255,.6);z-index:3}
-.cw{width:560px;display:flex;gap:18px;padding:16px}
-.poster{flex:none;width:300px;border-radius:14px;background:#1c2233 center/cover no-repeat;position:relative;overflow:hidden;display:grid;place-items:center}
+.cw{width:660px;display:flex;gap:18px;padding:16px}
+.poster{flex:none;width:340px;border-radius:14px;background:#1c2233 center/cover no-repeat;position:relative;overflow:hidden;display:grid;place-items:center}
 .poster img.ic{width:96px;height:96px}
 .cwt{display:flex;flex-direction:column;justify-content:space-between;padding:4px 0}
 .cwt h2{margin:0}
 .cwt b{display:block;font:600 26px/1.15 Inter,sans-serif;margin-top:10px}
 .cwt p{margin:6px 0 0;font-size:17px;color:rgba(255,255,255,.72)}
 .cwt small{font-size:15px;color:rgba(255,255,255,.65)}
-.wx{width:260px}
+.wx{width:430px}
 .wx .now{display:flex;align-items:center;gap:10px}
 .wx .deg{font:300 62px/1 "Inter Tight",sans-serif;letter-spacing:-.04em}
 .wx p{margin:6px 0 0;font-size:16px;color:rgba(255,255,255,.82);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hours{display:grid;grid-template-columns:repeat(4,1fr);margin-top:14px;text-align:center;font-size:14px;color:rgba(255,255,255,.7)}
+.hours{display:grid;grid-template-columns:repeat(6,1fr);margin-top:14px;text-align:center;font-size:14px;color:rgba(255,255,255,.7)}
 .hours span{display:block;font-size:17px;color:#fff;font-weight:500}
 .cal{flex:1}
-.cal p{margin:0;font-size:18px;color:rgba(255,255,255,.8);max-width:36ch}
+.cal p{margin:0;font-size:18px;color:rgba(255,255,255,.8)}
 .cal p+p{margin-top:10px;font-size:15px;color:rgba(255,255,255,.55)}
 .home{width:390px}
 .home p{margin:0;font-size:18px;color:rgba(255,255,255,.8)}
@@ -185,9 +185,6 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
         <div class="hours" id="hours"></div>
       </section>
       <section class="glass cal f" id="cal" data-r="0" data-c="2" data-n="Calendario"><h2>Calendario · sin conectar</h2><p>Aquí aparecerán tus eventos de iCloud, incluidos los calendarios compartidos.</p><p>OK para ver cómo conectarlo</p></section>
-      <section class="glass home f" id="home" data-r="0" data-c="3" data-n="Casa · Alexa"><h2>Casa · Alexa</h2>
-        <div class="big"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#ffd166" stroke-width="1.8"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg><p>Luces, cámaras y Echo</p></div>
-        <small>OK para abrir · también: “Alexa, muestra la cámara…”</small></section>
     </div>
     <div class="sec" style="top:812px"><div class="label" id="label" style="display:none"></div><div class="row" id="favs"></div></div>
     <div class="sec peek" style="top:996px"><div class="label glabel">Todas las apps</div><div class="grid" id="all"></div>
@@ -339,7 +336,7 @@ var loadWeather=function(){
     $("wxi").innerHTML=sky.w==="s"&&!c.is_day?ICON.n:ICON[sky.w];
     $("wxd").textContent=temp+"°";
     $("wxt").textContent=sky.desc+" · "+hi+"° / "+lo+"°";
-    $("hours").innerHTML=[0,3,6,9].map(function(o){var t=j.hourly.time[k+o];if(t==null)return "";
+    $("hours").innerHTML=[0,2,4,6,8,10].map(function(o){var t=j.hourly.time[k+o];if(t==null)return "";
       return "<div>"+new Date(t*1000).getHours()+"h<span>"+Math.round(j.hourly.temperature_2m[k+o])+"°</span></div>"}).join("");
     $("sum").textContent=temp+"° "+sky.desc.toLowerCase()+(sky.city?" en "+sky.city:"");
     store.set("wx",{at:Date.now(),w:sky.w,snow:sky.snow,sr:sky.sunrise,ss:sky.sunset});
@@ -749,7 +746,6 @@ var activate=function(){
   if(cur.id==="cw"){if(lastPkg)launch(lastPkg);return}
   if(cur.id==="cal"){openCalendar();return}
   if(cur.id==="wx"){openWeather();return}
-  if(cur.id==="home"){if(homePkg&&TV)launch(homePkg);else if(TV)toast("No encontré el panel de Casa en este Fire TV");return}
   cur.animate&&cur.animate([{opacity:1},{opacity:.7},{opacity:1}],{duration:200});
   launch(cur.dataset.p);
 };
