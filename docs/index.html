@@ -83,6 +83,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 .mbox h3{margin:0 0 6px;font:600 44px/1.1 "Inter Tight",sans-serif;letter-spacing:-.02em}
 .mbox .msub{margin:0 0 30px;font-size:22px;color:rgba(255,255,255,.65)}
 .mlist{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.mi.wide{justify-content:center}
 .mi{display:flex;align-items:center;gap:18px;padding:18px 22px;border-radius:18px;background:rgba(255,255,255,.06);font:500 24px/1.2 Inter,sans-serif;transition:background .2s,transform .2s}
 .mi svg{flex:none}
 .mi.on{background:rgba(255,255,255,.92);color:#0b1020;transform:scale(1.03)}
@@ -91,6 +92,29 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 .msteps div{padding:22px;border-radius:18px;background:rgba(255,255,255,.06);font-size:19px;line-height:1.45;color:rgba(255,255,255,.8)}
 .msteps b{display:block;font:600 22px/1.2 Inter,sans-serif;color:#fff;margin-bottom:8px}
 .mhint{margin:28px 0 0;font-size:18px;color:rgba(255,255,255,.55)}
+.ev{display:grid;grid-template-columns:96px 4px 1fr;gap:12px;align-items:center;padding:7px 0;border-top:1px solid rgba(255,255,255,.10)}
+.ev:first-of-type{border-top:0}
+.ev time{font:500 17px/1 "Inter Tight",sans-serif;color:rgba(255,255,255,.75);white-space:nowrap}
+.ev i{display:block;width:4px;height:30px;border-radius:2px}
+.ev b{display:block;font:500 18px/1.15 Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev small{display:block;font-size:14px;color:rgba(255,255,255,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal .none{font-size:18px;color:rgba(255,255,255,.8)}
+.agenda{max-height:470px;overflow:hidden;columns:2;column-gap:44px}
+.agenda .day{break-inside:avoid;margin:0 0 14px}
+.agenda h4{margin:0 0 4px;font:600 18px/1 Inter,sans-serif;color:rgba(255,255,255,.6);text-transform:capitalize}
+.agenda .ev{border-top:0;padding:6px 0}
+.agenda .ev b{font-size:21px}
+.agenda .ev small{font-size:16px}
+.mrow{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:26px}
+.setup{display:grid;grid-template-columns:330px 1fr;gap:44px;align-items:center}
+.qr{width:330px;height:330px;background:#fff;border-radius:22px;padding:14px}
+.qr svg{display:block;width:100%;height:100%}
+.setup .url{font:500 20px/1.4 Inter,sans-serif;color:rgba(255,255,255,.75);margin:22px 0 0;word-break:break-all}
+.setup .code{font:600 30px/1 "Inter Tight",sans-serif;letter-spacing:.14em;color:#fff}
+.setup ol{margin:0;padding-left:26px;font-size:21px;line-height:1.5;color:rgba(255,255,255,.82)}
+.setup ol li{margin:0 0 14px}
+.status{margin-top:22px;padding:14px 18px;border-radius:14px;background:rgba(255,255,255,.08);font:500 20px/1.3 Inter,sans-serif}
+.status.err{background:rgba(255,69,58,.18);color:#ffb4ae}
 .foot{margin-top:40px;font-size:15px;color:rgba(255,255,255,.5);display:flex;justify-content:space-between;gap:30px}
 </style>
 </head>
@@ -376,15 +400,16 @@ var SETTINGS_ITEMS=[
  ["Mi cuenta","com.amazon.tv.settings.v2/.tv.my_account.MyAccountActivity",SVG('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>')]
 ];
 var modal=null;
-var openModal=function(m){modal=m;$("mbox").innerHTML=m.html;$("modal").classList.add("show");m.idx=0;paintModal()};
-var closeModal=function(){modal=null;$("modal").classList.remove("show")};
+var openModal=function(m){if(modal&&modal.onClose&&modal!==m)modal.onClose();modal=m;m.cols=m.cols||2;$("mbox").innerHTML=m.html;$("modal").classList.add("show");m.idx=m.idx||0;paintModal()};
+var closeModal=function(){var m=modal;modal=null;$("modal").classList.remove("show");if(m&&m.onClose)m.onClose()};
 var paintModal=function(){if(!modal||!modal.items)return;Array.prototype.forEach.call($("mbox").querySelectorAll(".mi"),function(x,i){x.classList.toggle("on",i===modal.idx)})};
 var modalKey=function(k){
   if(k==="Back"){closeModal();return}
   if(!modal.items){if(k==="Enter")closeModal();return}
   var n=modal.items.length,i=modal.idx;
-  if(k==="ArrowRight"&&i%2===0&&i+1<n)i++;else if(k==="ArrowLeft"&&i%2===1)i--;else if(k==="ArrowDown"&&i+2<n)i+=2;else if(k==="ArrowUp"&&i>=2)i-=2;
-  else if(k==="Enter"){var it=modal.items[i];closeModal();it.run();return}
+  var C=modal.cols;
+  if(k==="ArrowRight"&&i%C<C-1&&i+1<n)i++;else if(k==="ArrowLeft"&&i%C>0)i--;else if(k==="ArrowDown"&&i+C<n)i+=C;else if(k==="ArrowUp"&&i>=C)i-=C;
+  else if(k==="Enter"){var it=modal.items[i];if(!it.stay)closeModal();it.run();return}
   modal.idx=i;paintModal();
 };
 var openSettingsMenu=function(){
@@ -395,12 +420,127 @@ var openSettingsMenu=function(){
     '<div class="mi">'+SVG('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>')+"<span>Todos los ajustes</span></div></div>"+
     '<p class="mhint">Flechas para elegir · OK para abrir · Atrás para cerrar</p>'});
 };
-var openCalendar=function(){
-  openModal({html:'<h3>Calendario</h3><p class="msub">Sin conectar · tus calendarios de iCloud, incluidos los compartidos contigo</p>'+
-    '<div class="msteps"><div><b>1. Contraseña de app</b>En tu iPhone: Ajustes → tu nombre → Inicio de sesión y seguridad → Contraseñas específicas de app → crear “Fire TV”. Tu contraseña real nunca se usa y la puedes revocar.</div>'+
-    '<div><b>2. Conectar desde el iPhone</b>La tele mostrará un código QR. Lo escaneas y, en una página dentro de tu red de casa, escribes tu Apple ID y esa contraseña de app.</div>'+
-    '<div><b>3. Elegir calendarios</b>Activas cuáles se ven (Familia, Personal…). Aquí aparecerán los eventos de hoy y de los próximos días, y se actualizan cada 15 minutos.</div></div>'+
-    '<p class="mhint">La conexión con iCloud llega en la próxima actualización · OK o Atrás para cerrar</p>'});
+/* ---------- código QR (modo byte, corrección M, versiones 1–6) ---------- */
+var qrSvg=function(text){
+  var bytes=unescape(encodeURIComponent(text)).split("").map(function(c){return c.charCodeAt(0)});
+  var V=[null,[26,10,1],[44,16,1],[70,26,1],[100,18,2],[134,24,2],[172,16,4]],ALIGN=[null,[],[6,18],[6,22],[6,26],[6,30],[6,34]];
+  var ver=1;while(ver<=6&&(V[ver][0]-V[ver][1]*V[ver][2])<bytes.length+2)ver++;
+  if(ver>6)return "";
+  var total=V[ver][0],ecLen=V[ver][1],nb=V[ver][2],dataLen=total-ecLen*nb,size=ver*4+17;
+  /* bits de datos */
+  var bits=[],push=function(v,n){for(var i=n-1;i>=0;i--)bits.push((v>>>i)&1)};
+  push(4,4);push(bytes.length,8);bytes.forEach(function(b){push(b,8)});
+  push(0,Math.min(4,dataLen*8-bits.length));while(bits.length%8)bits.push(0);
+  var data=[];for(var i=0;i<bits.length;i+=8){var v=0;for(var j=0;j<8;j++)v=v<<1|bits[i+j];data.push(v)}
+  for(var pad=0xEC;data.length<dataLen;pad^=0xEC^0x11)data.push(pad);
+  /* Reed-Solomon en GF(256) */
+  var EXP=[],LOG=[];for(var x=1,e=0;e<255;e++){EXP[e]=x;LOG[x]=e;x<<=1;if(x&256)x^=0x11D}
+  var mul=function(a,b){return a&&b?EXP[(LOG[a]+LOG[b])%255]:0};
+  var gen=[1];for(i=0;i<ecLen;i++){var ng=[];for(j=0;j<=gen.length;j++)ng[j]=(gen[j]||0)^(j?mul(gen[j-1],EXP[i]):0);gen=ng}
+  var bl=dataLen/nb,blocks=[],ecs=[];
+  for(var b=0;b<nb;b++){var d=data.slice(b*bl,(b+1)*bl),r=new Array(ecLen).fill(0);
+    d.forEach(function(c){var f=c^r[0];r.shift();r.push(0);for(var k=0;k<ecLen;k++)r[k]^=mul(gen[k+1],f)});blocks.push(d);ecs.push(r)}
+  var cw=[];for(i=0;i<bl;i++)blocks.forEach(function(d){cw.push(d[i])});for(i=0;i<ecLen;i++)ecs.forEach(function(r){cw.push(r[i])});
+  /* módulos */
+  var M=[],F=[];for(i=0;i<size;i++){M.push(new Array(size).fill(false));F.push(new Array(size).fill(false))}
+  var set=function(x,y,v){M[y][x]=v;F[y][x]=true};
+  var finder=function(cx,cy){for(var dy=-4;dy<=4;dy++)for(var dx=-4;dx<=4;dx++){var xx=cx+dx,yy=cy+dy;if(xx<0||yy<0||xx>=size||yy>=size)continue;var dist=Math.max(Math.abs(dx),Math.abs(dy));set(xx,yy,dist!==2&&dist!==4)}};
+  finder(3,3);finder(size-4,3);finder(3,size-4);
+  for(i=0;i<size;i++){if(!F[6][i])set(i,6,i%2===0);if(!F[i][6])set(6,i,i%2===0)}
+  var al=ALIGN[ver];al.forEach(function(ax){al.forEach(function(ay){if(F[ay][ax])return;for(var dy=-2;dy<=2;dy++)for(var dx=-2;dx<=2;dx++)set(ax+dx,ay+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1)})});
+  var format=function(mask){var d=mask,r=d;for(var i=0;i<10;i++)r=(r<<1)^((r>>>9)*0x537);var bt=((d<<10)|r)^0x5412,g=function(i){return ((bt>>>i)&1)===1};
+    for(i=0;i<=5;i++)set(8,i,g(i));set(8,7,g(6));set(8,8,g(7));set(7,8,g(8));for(i=9;i<15;i++)set(14-i,8,g(i));
+    for(i=0;i<8;i++)set(size-1-i,8,g(i));for(i=8;i<15;i++)set(8,size-15+i,g(i));set(8,size-8,true)};
+  format(0);
+  var k2=0;for(var right=size-1;right>=1;right-=2){if(right===6)right=5;for(var vert=0;vert<size;vert++)for(j=0;j<2;j++){var xx=right-j,up=((right+1)&2)===0,yy=up?size-1-vert:vert;
+    if(!F[yy][xx]&&k2<cw.length*8){M[yy][xx]=((cw[k2>>>3]>>>(7-(k2&7)))&1)===1;k2++}}}
+  var MASKS=[function(x,y){return (x+y)%2===0},function(x,y){return y%2===0},function(x,y){return x%3===0},function(x,y){return (x+y)%3===0},
+    function(x,y){return (Math.floor(x/3)+Math.floor(y/2))%2===0},function(x,y){return x*y%2+x*y%3===0},function(x,y){return (x*y%2+x*y%3)%2===0},function(x,y){return ((x+y)%2+x*y%3)%2===0}];
+  var apply=function(m){for(var y=0;y<size;y++)for(var x=0;x<size;x++)if(!F[y][x]&&MASKS[m](x,y))M[y][x]=!M[y][x]};
+  var penalty=function(){var p=0,dark=0,x,y;for(y=0;y<size;y++){for(x=0;x<size;x++){if(M[y][x])dark++;
+      if(x<size-1&&y<size-1&&M[y][x]===M[y][x+1]&&M[y][x]===M[y+1][x]&&M[y][x]===M[y+1][x+1])p+=3}}
+    for(var t=0;t<2;t++)for(y=0;y<size;y++){var run=1;for(x=1;x<size;x++){var a=t?M[x][y]:M[y][x],b2=t?M[x-1][y]:M[y][x-1];if(a===b2){run++;if(run===5)p+=3;else if(run>5)p++}else run=1}}
+    return p+Math.floor(Math.abs(dark*20/(size*size)-10))*10};
+  var best=0,bestP=1e9;for(var m=0;m<8;m++){apply(m);format(m);var pp=penalty();if(pp<bestP){bestP=pp;best=m}apply(m)}
+  apply(best);format(best);
+  var q=4,n=size+q*2,path="";for(var y=0;y<size;y++)for(var x=0;x<size;x++)if(M[y][x])path+="M"+(x+q)+" "+(y+q)+"h1v1h-1z";
+  return '<svg viewBox="0 0 '+n+" "+n+'" shape-rendering="crispEdges" role="img" aria-label="Código QR"><rect width="'+n+'" height="'+n+'" fill="#fff"/><path d="'+path+'" fill="#000"/></svg>';
+};
+
+/* ---------- calendario de iCloud ---------- */
+var DEMO_CAL=function(){var d=new Date();d.setHours(0,0,0,0);var t=d.getTime(),h=3600e3;
+  return {connected:true,calendars:[{name:"Familia",color:"#30d158"},{name:"Personal",color:"#0a84ff"}],updated:Date.now(),error:"",events:[
+    {title:"Desayuno con los abuelos",start:t+10*h,end:t+11*h,allDay:false,location:"Cholula",cal:"Familia",color:"#30d158"},
+    {title:"Partido de fútbol",start:t+16.5*h,end:t+18*h,allDay:false,location:"",cal:"Familia",color:"#30d158"},
+    {title:"Noche de película",start:t+20*h,end:t+22*h,allDay:false,location:"",cal:"Personal",color:"#0a84ff"},
+    {title:"Cumpleaños de Andrés",start:t+2*24*h,end:t+3*24*h,allDay:true,location:"",cal:"Familia",color:"#ff375f"},
+    {title:"Dentista",start:t+3*24*h+9*h,end:t+3*24*h+10*h,allDay:false,location:"Clínica",cal:"Personal",color:"#0a84ff"}]}};
+var demoConnected=false;
+var calData=function(){if(TV&&TV.calendar){try{return JSON.parse(TV.calendar())}catch(e){}}return demoConnected?DEMO_CAL():{connected:false,events:[],calendars:[]}};
+var hhmm=function(t){var d=new Date(t);return d.getHours()+":"+String(d.getMinutes()).padStart(2,"0")};
+var dayKey=function(t){var d=new Date(t);d.setHours(0,0,0,0);return d.getTime()};
+var dayName=function(t){var today=dayKey(Date.now()),k=dayKey(t),diff=Math.round((k-today)/864e5);
+  if(diff<=0)return "Hoy";if(diff===1)return "Mañana";var d=new Date(t);return dias[d.getDay()]+" "+d.getDate()};
+var evRow=function(e){return '<div class="ev"><time>'+(e.allDay?"Todo el día":hhmm(e.start))+'</time><i style="background:'+esc(e.color||"#0a84ff")+'"></i><div><b>'+esc(e.title)+"</b><small>"+esc(e.location?e.location+" · "+e.cal:e.cal)+"</small></div></div>"};
+var renderCalCard=function(){
+  var c=calData(),box=$("cal");
+  if(!c.connected){box.innerHTML='<h2>Calendario · sin conectar</h2><p>Aquí aparecerán tus eventos de iCloud, incluidos los calendarios compartidos.</p><p>OK para conectarlo desde tu iPhone</p>';return}
+  var now=Date.now(),end=dayKey(now)+864e5;
+  var today=c.events.filter(function(e){return e.end>now&&e.start<end});
+  var names=c.calendars.map(function(x){return x.name}).join(", ");
+  var h='<h2>Hoy · '+esc(names||"iCloud")+"</h2>";
+  if(today.length)h+=today.slice(0,3).map(evRow).join("");
+  else{var next=c.events.filter(function(e){return e.start>=end})[0];
+    h+='<p class="none">Nada más por hoy</p>'+(next?'<p>'+esc(dayName(next.start))+": "+esc(next.title)+(next.allDay?"":" · "+hhmm(next.start))+"</p>":"")}
+  if(c.error&&!c.events.length)h+='<p>'+esc(c.error)+"</p>";
+  box.innerHTML=h;
+};
+var calPoll=null;
+var stopCalPoll=function(){clearInterval(calPoll);calPoll=null};
+var openCalendar=function(){var c=calData();if(c.connected)openAgenda(c);else openCalSetup()};
+var openAgenda=function(c){
+  var now=Date.now(),evs=c.events.filter(function(e){return e.end>now}).slice(0,14),h="",last=null;
+  evs.forEach(function(e){var k=dayName(Math.max(e.start,now));if(k!==last){h+=(last?"</div>":"")+'<div class="day"><h4>'+esc(k)+"</h4>";last=k}h+=evRow(e)});
+  if(last)h+="</div>";
+  if(!evs.length)h='<p class="none" style="font-size:22px">No tienes eventos en los próximos 7 días.</p>';
+  var upd=c.updated?"actualizado a las "+hhmm(c.updated):"actualizando…";
+  var confirm=false;
+  var items=[
+    {stay:true,run:function(){if(TV)TV.calRefresh();toast("Actualizando calendario…");setTimeout(function(){renderCalCard();if(modal&&modal.agenda)openAgenda(calData())},4000)}},
+    {run:function(){openCalSetup()}},
+    {stay:true,run:function(){if(!confirm){confirm=true;$("mbox").querySelectorAll(".mi span")[2].textContent="OK otra vez para confirmar";return}
+      if(TV)TV.calDisconnect();else demoConnected=false;closeModal();renderCalCard();toast("Calendario desconectado")}}];
+  openModal({agenda:true,cols:3,items:items,html:'<h3>Calendario</h3><p class="msub">'+esc((c.calendars||[]).map(function(x){return x.name}).join(" · "))+" · "+upd+
+    (c.error?' · <span style="color:#ffb4ae">'+esc(c.error)+"</span>":"")+'</p><div class="agenda">'+h+'</div>'+
+    '<div class="mrow"><div class="mi wide"><span>Actualizar</span></div><div class="mi wide"><span>Cambiar calendarios</span></div><div class="mi wide"><span>Desconectar</span></div></div>'+
+    '<p class="mhint">Flechas para elegir · OK · Atrás para cerrar</p>'});
+};
+var openCalSetup=function(){
+  var r={};
+  if(TV&&TV.calSetup){try{r=JSON.parse(TV.calSetup())}catch(e){r={error:"No pude abrir la conexión."}}}
+  else r={url:"http://192.168.1.50:8080/K7Q42M",code:"K7Q-42M"};
+  var left=r.url?'<div class="qr">'+qrSvg(r.url)+'</div><p class="url">o escribe en Safari:<br><b>'+esc(r.url.replace("http://",""))+'</b><br>código <span class="code">'+esc(r.code)+"</span></p>":"";
+  openModal({onClose:function(){stopCalPoll();if(TV&&TV.calStopSetup)TV.calStopSetup()},html:
+    '<h3>Conecta tu calendario</h3><p class="msub">Tus calendarios de iCloud, incluidos los que te comparten</p>'+
+    '<div class="setup"><div>'+left+'</div><div><ol>'+
+    "<li>En el iPhone crea una <b>contraseña de app</b>: Ajustes → tu nombre → Inicio de sesión y seguridad → Contraseñas específicas de app → “Fire TV”.</li>"+
+    "<li>Escanea el código con la cámara. Se abre una página que vive en esta tele, dentro de tu red de casa.</li>"+
+    "<li>Escribe tu Apple ID y la contraseña de app, y elige qué calendarios ver.</li></ol>"+
+    '<div class="status'+(r.error?" err":"")+'" id="calst">'+esc(r.error||"Esperando al teléfono…")+"</div></div></div>"+
+    '<p class="mhint">La página se cierra sola en 10 minutos o al cerrar esta ventana · Atrás para cerrar</p>'});
+  if(r.error)return;
+  var demoStep=0;
+  stopCalPoll();
+  calPoll=setInterval(function(){
+    var st;if(TV&&TV.calStatus){try{st=JSON.parse(TV.calStatus())}catch(e){st={}}}else{demoStep++;st={state:demoStep<3?"waiting":demoStep<5?"choosing":"done"}}
+    var el=$("calst");if(!el){stopCalPoll();return}
+    if(st.state==="checking"){el.className="status";el.textContent="Revisando tu cuenta con iCloud…"}
+    else if(st.state==="choosing"){el.className="status";el.textContent="¡Conectado! Elige tus calendarios en el teléfono."}
+    else if(st.state==="waiting"&&st.error){el.className="status err";el.textContent=st.error}
+    else if(st.state==="done"){stopCalPoll();if(!TV)demoConnected=true;el.className="status";el.textContent="Listo. Trayendo tus eventos…";
+      var tries=0,wait=setInterval(function(){var c=calData();if((c.updated||!TV)||++tries>20){clearInterval(wait);renderCalCard();if(modal&&!modal.agenda&&$("calst"))openAgenda(c)}},1000)}
+    else if(st.state==="closed"){stopCalPoll();el.className="status err";el.textContent="La página de conexión se cerró. Cierra y vuelve a abrir esta ventana."}
+  },1500);
 };
 
 /* ---------- foco con el control ---------- */
@@ -483,7 +623,7 @@ window.onTVBack=function(){
 window.onTVMenu=function(){if(modal)return;if(moving)setMoving(false);else setMoving(true)};
 window.onTVResume=function(){
   var p=cur&&cur.dataset.p,L=cur?[+cur.dataset.r,+cur.dataset.c]:[1,0];
-  readApps();renderApps();renderCW();
+  readApps();renderApps();renderCW();renderCalCard();
   var e=(p&&stage.querySelector('.f[data-p="'+p.replace(/"/g,"")+'"]'))||at(L[0],L[1])||at(1,0);
   setFocus(e);tick();
 };
@@ -496,7 +636,7 @@ addEventListener("resize",fit);fit();
 
 /* ---------- arranque ---------- */
 $("ver").textContent=(cfg.version?"v"+cfg.version:"vista previa")+(cfg.local?" · sin conexión":"");
-readApps();renderApps();renderCW();
+readApps();renderApps();renderCW();renderCalCard();setInterval(renderCalCard,60000);
 setFocus(at(1,0)||at(0,0));
 applySky();tick();setInterval(tick,15000);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)startFx()});

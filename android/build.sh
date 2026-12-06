@@ -39,13 +39,13 @@ EOF
 
 "$BT/aapt2" compile --dir "$HERE/res" -o "$OUT/res.zip"
 "$BT/aapt2" link -o "$OUT/base.apk" -I "$JAR" --manifest "$HERE/AndroidManifest.xml" -R "$OUT/res.zip" -A "$OUT/assets" \
-  --java "$OUT/gen" --min-sdk-version 25 --target-sdk-version 30 --version-code "$CODE" --version-name "$VERSION" --auto-add-overlay
+  --java "$OUT/gen" --min-sdk-version 26 --target-sdk-version 30 --version-code "$CODE" --version-name "$VERSION" --auto-add-overlay
 find "$OUT/src" "$OUT/gen" -name '*.java' | sed 's/.*/"&"/' > "$OUT/sources.txt"
 if ! "$JAVA_HOME/bin/javac" -nowarn -Xlint:-options -source 8 -target 8 -bootclasspath "$JAR" -d "$OUT/classes" "@$OUT/sources.txt" 2> "$OUT/javac.log"; then
   cat "$OUT/javac.log"; echo "✗ javac falló"; exit 1
 fi
 (cd "$OUT/classes" && zip -q -r ../classes.jar .)
-"$BT/d8" --min-api 25 --lib "$JAR" --output "$OUT" "$OUT/classes.jar"
+"$BT/d8" --min-api 26 --lib "$JAR" --output "$OUT" "$OUT/classes.jar"
 (cd "$OUT" && zip -q -j base.apk classes.dex)
 "$BT/zipalign" -f -p 4 "$OUT/base.apk" "$OUT/aligned.apk"
 "$BT/apksigner" sign --ks "$KEYSTORE" --ks-pass "file:$KSPASS_FILE" --out "$OUT/Inicio-$VERSION.apk" "$OUT/aligned.apk"

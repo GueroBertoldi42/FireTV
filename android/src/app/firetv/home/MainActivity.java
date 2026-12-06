@@ -54,12 +54,18 @@ public class MainActivity extends Activity {
     private long loadedAt;
     private boolean usingLocal;
     private final Map<String, String> imageCache = new HashMap<>();
+    private CalendarStore cal;
+    private final android.os.Handler timer = new android.os.Handler();
+    private final Runnable calTick = new Runnable() {
+        public void run() { cal.syncIfStale(); timer.postDelayed(this, 5 * 60 * 1000L); }
+    };
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
         prefs = getSharedPreferences("inicio", MODE_PRIVATE);
+        cal = new CalendarStore(this);
         readExtras(getIntent());
 
         web = new WebView(this);
@@ -112,11 +118,20 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.requestFocus();
+        timer.removeCallbacks(calTick);
+        timer.post(calTick);
         if (SystemClock.elapsedRealtime() - loadedAt > RELOAD_AFTER_MS || usingLocal) {
             loadRemote();
         } else {
             web.evaluateJavascript("window.onTVResume&&window.onTVResume()", null);
         }
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        timer.removeCallbacks(calTick);
+        cal.stopSetup(); // la página del teléfono solo vive mientras ves la ventana de conectar
     }
 
     @Override
@@ -340,6 +355,14 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void set(String key, String value) { prefs.edit().putString("js." + key, value).apply(); }
+
+        /* ---------- calendario ---------- */
+        @JavascriptInterface public String calendar() { return cal.json(); }
+        @JavascriptInterface public String calSetup() { return cal.startSetup(); }
+        @JavascriptInterface public String calStatus() { return cal.setupStatus(); }
+        @JavascriptInterface public void calStopSetup() { cal.stopSetup(); }
+        @JavascriptInterface public void calRefresh() { cal.syncNow(); }
+        @JavascriptInterface public void calDisconnect() { cal.disconnect(); }
 
         @JavascriptInterface
         public void reload() {

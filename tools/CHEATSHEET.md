@@ -32,6 +32,8 @@ Teclas: `home back up down left right ok menu play pause playpause next prev rew
   - Volver a LTv sin desinstalar: en Home on Fire elige LTvLauncher.
   - Quitarla: `adb shell pm uninstall app.firetv.home` (y en Home on Fire elige LTvLauncher).
   - Ciudad del clima: `adb shell am start -n app.firetv.home/.MainActivity --es city "Ciudad"`
+  - Calendario de iCloud: se conecta desde la tarjeta Calendario (QR → iPhone). La contraseña de app se guarda cifrada solo en la tele.
+    Desconectar: Calendario → Desconectar. Para revocarla del todo: en el iPhone, Contraseñas específicas de app → borrar “Fire TV”.
 
 ## Deshacer
 - Todo de una vez: `./undo-all.sh`
