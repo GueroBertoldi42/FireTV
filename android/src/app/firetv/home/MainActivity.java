@@ -377,6 +377,9 @@ public class MainActivity extends Activity {
                 Set<String> skip = new HashSet<>(HOMES);
                 skip.addAll(PASSING);
                 skip.add(getPackageName());
+                // paneles y utilidades: no son "algo que estabas viendo"
+                skip.addAll(Arrays.asList("com.amazon.smarthomemapviewapp", "com.amazon.tv.livetv", "com.esaba.downloader",
+                        "com.ionitech.airscreen", "com.amazon.whasettings", "com.amazon.firetv.troubleshooting", "com.amazon.venezia"));
                 PackageManager pm = getPackageManager();
                 UsageStats best = null;
                 for (UsageStats u : st) {

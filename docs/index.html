@@ -384,7 +384,9 @@ var readApps=function(){
   fresh.forEach(function(p){if(favs.length<7&&!saved)favs.push(p);else rest.push(p)});
   if(!seen[SETTINGS.pkg])rest.push(SETTINGS.pkg);
   /* favoritas siempre 7: si falta una (desinstalada u oculta), sube la primera de Todas las apps */
-  while(favs.length<7&&rest.length&&rest[0]!==SETTINGS.pkg)favs.push(rest.shift());
+  var filled=false;
+  while(favs.length<7){var k=rest.findIndex(function(p){return FAV_DEFAULT.indexOf(p)>=0});if(k<0)k=rest[0]!==SETTINGS.pkg?0:-1;if(k<0||!rest.length)break;favs.push(rest.splice(k,1)[0]);filled=true}
+  if(filled&&saved)store.set("order",{favs:favs,rest:rest});
 };
 var saveOrder=function(){store.set("order",{favs:favs,rest:rest})};
 
