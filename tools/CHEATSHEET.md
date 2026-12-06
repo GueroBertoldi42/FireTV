@@ -17,7 +17,8 @@ Fire OS 8.1.8.6 · IP `192.168.68.110` · carpeta `~/TV OS/tools`
 Teclas: `home back up down left right ok menu play pause playpause next prev rew ff volup voldown mute settings search`
 
 ## En el control remoto
-- **Home**: abre LTvLauncher (tu inicio sin anuncios).
+- **Home**: abre **Inicio** (tu pantalla nueva). Mantener **OK** sobre una app = moverla; ☰ también activa mover; **Atrás** sube.
+- Si algo falla: en Home on Fire (mantén ☰ en el inicio de Amazon) cambia el destino de vuelta a LTvLauncher.
 - **Mantener Home**: inicio original de Amazon. Volver con **Atrás**.
 - **Mantener Menú (☰)**: configuración de Home on Fire.
 - **Engranaje**: Configuración del Fire TV.
@@ -27,12 +28,16 @@ Teclas: `home back up down left right ok menu play pause playpause next prev rew
 - Privacidad: datos de uso del dispositivo, datos de uso de apps y anuncios por intereses **desactivados**.
 - DNS privado: `dns.adguard-dns.com`. Animaciones: 0.5.
 - Instalados desde GitHub: **LTvLauncher** (`com.leanbitlab.ltvL`) y **Home on Fire** (`io.github.toolicious.homeonfire`, servicio de accesibilidad).
+- **Inicio** (`app.firetv.home`): app propia (repo FireTV), con permiso de uso: `adb shell appops set app.firetv.home GET_USAGE_STATS allow`. Home on Fire apunta a ella.
+  - Volver a LTv sin desinstalar: en Home on Fire elige LTvLauncher.
+  - Quitarla: `adb shell pm uninstall app.firetv.home` (y en Home on Fire elige LTvLauncher).
+  - Ciudad del clima: `adb shell am start -n app.firetv.home/.MainActivity --es city "Ciudad"`
 
 ## Deshacer
 - Todo de una vez: `./undo-all.sh`
 - Por partes, en `backup/firetv/20261206-080521/`:
   - `packages-undo.sh`: `adb shell pm enable <paquete>`
   - `settings-undo.sh`: animaciones, DNS y privacidad
-  - `launcher-undo.sh`: accesibilidad y desinstalación de las 2 apps
+  - `launcher-undo.sh`: accesibilidad y desinstalación de LTv, Home on Fire e Inicio
 - Quitar solo el DNS: `adb shell settings put global private_dns_mode off`
 - Apagar solo la redirección del Home: mantener ☰, apagar "Replace Home button".
