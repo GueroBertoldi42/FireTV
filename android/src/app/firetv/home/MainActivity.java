@@ -144,11 +144,7 @@ public class MainActivity extends Activity {
         web.requestFocus();
         timer.removeCallbacks(calTick);
         timer.post(calTick);
-        if (SystemClock.elapsedRealtime() - loadedAt > RELOAD_AFTER_MS || usingLocal) {
-            loadRemote();
-        } else {
-            web.evaluateJavascript("window.onTVResume&&window.onTVResume()", null);
-        }
+        web.evaluateJavascript("window.onTVResume&&window.onTVResume()", null);
     }
 
     @Override
@@ -156,6 +152,8 @@ public class MainActivity extends Activity {
         super.onStop();
         timer.removeCallbacks(calTick);
         cal.stopSetup(); // la página del teléfono solo vive mientras ves la ventana de conectar
+        // El diseño nuevo se baja mientras estás en otra app, no al volver: así Home muestra Inicio al instante.
+        if (SystemClock.elapsedRealtime() - loadedAt > RELOAD_AFTER_MS || usingLocal) loadRemote();
     }
 
     /**
