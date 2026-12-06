@@ -271,10 +271,10 @@ var tick=function(){var d=new Date();$("time").textContent=d.getHours()+":"+Stri
 
 /* ---------- apps ---------- */
 var HIDE=["app.firetv.home","io.github.toolicious.homeonfire","com.leanbitlab.ltvL"];
-var FAV_DEFAULT=["com.netflix.ninja","com.amazon.firetv.youtube","com.google.android.youtube.tv","com.disney.disneyplus","com.wbd.stream","com.hbo.hbonow","com.amazon.avod.thirdpartyclient","com.apple.atve.amazon.appletv","com.spotify.tv.android"];
+var FAV_DEFAULT=["com.netflix.ninja","com.amazon.firetv.youtube","com.google.android.youtube.tv","com.disney.disneyplus","com.wbd.stream","com.hbo.hbonow","com.amazon.firebat","com.amazon.avod.thirdpartyclient","com.apple.atve.amazon.appletv","com.spotify.tv.android"];
 var SETTINGS={pkg:"@settings",name:"Configuración",color:"#2c2c2e",word:"Ajustes"};
 var HOME_PKGS=["com.amazon.smarthomemapviewapp","com.amazon.ftv.smarthome","com.amazon.dee.app"];
-var SAMPLE=[["com.netflix.ninja","Netflix","#141414","NETFLIX","#e50914"],["com.amazon.firetv.youtube","YouTube","#fff","YouTube","#ff0033"],["com.disney.disneyplus","Disney+","linear-gradient(135deg,#0b1c4a,#0d5e7a)","Disney+"],["com.wbd.stream","Max","linear-gradient(135deg,#1a0b3d,#3d1a8c)","max"],["com.amazon.avod.thirdpartyclient","Prime Video","#00a8e1","prime <em>video</em>"],["com.apple.atve.amazon.appletv","Apple TV","#1c1c1e","tv"],["com.spotify.tv.android","Spotify","#121212","Spotify","#1ed760"],["f1","F1 TV","#e10600","F1 <em>TV</em>"],["dazn","DAZN","#0c161c","DAZN","#f7ff1a"],["pp","Paramount+","#0064ff","Paramount+"],["vix","ViX","linear-gradient(135deg,#ff5a1f,#c2185b)","ViX"],["music","Amazon Music","#25d1da","music","#0b2a33"],["air","AirScreen","#f2f2f2","AirScreen","#14a39a"],["dl","Downloader","#e87722","Downloader"]];
+var SAMPLE=[["com.netflix.ninja","Netflix","#141414","NETFLIX","#e50914"],["com.amazon.firetv.youtube","YouTube","#fff","YouTube","#ff0033"],["com.disney.disneyplus","Disney+","linear-gradient(135deg,#0b1c4a,#0d5e7a)","Disney+"],["com.wbd.stream","Max","linear-gradient(135deg,#1a0b3d,#3d1a8c)","max"],["com.amazon.firebat","Prime Video","#00a8e1","prime <em>video</em>"],["com.apple.atve.amazon.appletv","Apple TV","#1c1c1e","tv"],["com.spotify.tv.android","Spotify","#121212","Spotify","#1ed760"],["f1","F1 TV","#e10600","F1 <em>TV</em>"],["dazn","DAZN","#0c161c","DAZN","#f7ff1a"],["pp","Paramount+","#0064ff","Paramount+"],["vix","ViX","linear-gradient(135deg,#ff5a1f,#c2185b)","ViX"],["music","Amazon Music","#25d1da","music","#0b2a33"],["air","AirScreen","#f2f2f2","AirScreen","#14a39a"],["dl","Downloader","#e87722","Downloader"]];
 var byPkg={},favs=[],rest=[],homePkg=null;
 
 var readApps=function(){
@@ -400,7 +400,7 @@ document.addEventListener("keydown",function(e){
   var k=e.key===" "||e.keyCode===23?"Enter":e.key;
   if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Enter"].indexOf(k)<0)return;
   e.preventDefault();
-  if(k==="Enter"){if(e.repeat||holdT)return;held=false;holdT=setTimeout(function(){held=true;move("Hold")},600);return}
+  if(k==="Enter"){if(e.repeat){window.onTVHold();return}if(holdT)return;held=false;holdT=setTimeout(window.onTVHold,600);return}
   move(k);
 });
 document.addEventListener("keyup",function(e){
@@ -410,6 +410,7 @@ document.addEventListener("keyup",function(e){
 document.addEventListener("click",function(e){var t=e.target.closest(".f");if(t){if(t===cur)move("Enter");else setFocus(t)}});
 
 /* ganchos que llama la app de Android */
+window.onTVHold=function(){if(held||!holdT)return;clearTimeout(holdT);held=true;move("Hold")};
 window.onTVBack=function(){
   if(moving){setMoving(false);return}
   if(+cur.dataset.r>=2){focusAt("f",Math.min(+cur.dataset.c,favs.length-1));return}
@@ -425,7 +426,8 @@ window.onTVResume=function(){
 document.addEventListener("keydown",function(e){if(e.key==="Escape"||e.key==="Backspace")window.onTVBack()});
 
 /* ---------- escala a la pantalla ---------- */
-var fit=function(){var s=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform="translate("+(innerWidth-1920*s)/2+"px,"+(innerHeight-1080*s)/2+"px) scale("+s+")"};
+/* clientWidth = pantalla real (innerWidth crece con el escenario de 1920 px) */
+var fit=function(){var de=document.documentElement,W=de.clientWidth||innerWidth,H=de.clientHeight||innerHeight,s=Math.min(W/1920,H/1080);stage.style.transform="translate("+(W-1920*s)/2+"px,"+(H-1080*s)/2+"px) scale("+s+")"};
 addEventListener("resize",fit);fit();
 
 /* ---------- arranque ---------- */

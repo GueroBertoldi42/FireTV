@@ -73,8 +73,7 @@ public class MainActivity extends Activity {
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setMediaPlaybackRequiresUserGesture(true);
         s.setAllowFileAccess(true);
-        s.setUseWideViewPort(true);
-        s.setLoadWithOverviewMode(true);
+        web.setInitialScale(0);
         web.addJavascriptInterface(new Bridge(), "TV");
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -128,7 +127,11 @@ public class MainActivity extends Activity {
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
-        if (e.getKeyCode() == KeyEvent.KEYCODE_MENU && e.getAction() == KeyEvent.ACTION_UP) {
+        int k = e.getKeyCode();
+        if ((k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER) && e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 1) {
+            web.evaluateJavascript("window.onTVHold&&window.onTVHold()", null); // mantener OK = mover app
+        }
+        if (k == KeyEvent.KEYCODE_MENU && e.getAction() == KeyEvent.ACTION_UP) {
             web.evaluateJavascript("window.onTVMenu&&window.onTVMenu()", null);
             return true;
         }
@@ -161,6 +164,25 @@ public class MainActivity extends Activity {
         return "data:image/png;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
     }
 
+    /** Banner sin logo (un solo color): mejor mostrar el icono con el nombre. */
+    private boolean isFlat(Drawable d) {
+        final int W = 64, H = 36;
+        Bitmap b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        d.setBounds(0, 0, W, H);
+        d.draw(c);
+        int[] px = new int[W * H];
+        b.getPixels(px, 0, W, 0, 0, W, H);
+        int edges = 0;
+        for (int y = 2; y < H - 2; y++) for (int x = 2; x < W - 3; x++) {
+            int p = px[y * W + x], q = px[y * W + x + 1], r = px[(y + 1) * W + x];
+            int dx = Math.abs(Color.red(p) - Color.red(q)) + Math.abs(Color.green(p) - Color.green(q)) + Math.abs(Color.blue(p) - Color.blue(q));
+            int dy = Math.abs(Color.red(p) - Color.red(r)) + Math.abs(Color.green(p) - Color.green(r)) + Math.abs(Color.blue(p) - Color.blue(r));
+            if (dx > 60 || dy > 60) edges++;
+        }
+        return edges < 15; // sin bordes nítidos = sin logo (color liso o degradado)
+    }
+
     class Bridge {
         @JavascriptInterface
         public String apps() {
@@ -177,6 +199,8 @@ public class MainActivity extends Activity {
                     try {
                         JSONObject o = new JSONObject();
                         ApplicationInfo ai = pm.getApplicationInfo(pkg, 0);
+                        // De la lista de "apps de teléfono" solo las que instalaste tú (no las internas del sistema)
+                        if (cat.equals(Intent.CATEGORY_LAUNCHER) && (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0) { seen.remove(pkg); continue; }
                         o.put("pkg", pkg);
                         o.put("name", String.valueOf(ri.loadLabel(pm)));
                         String key = pkg + "@" + ai.sourceDir;
@@ -184,7 +208,7 @@ public class MainActivity extends Activity {
                         if (img == null) {
                             Drawable d = ri.activityInfo.loadBanner(pm);
                             if (d == null) d = pm.getApplicationBanner(ai);
-                            img = d != null ? "B" + encode(d, 320, 180) : "I" + encode(ri.loadIcon(pm), 144, 144);
+                            img = d != null && !isFlat(d) ? "B" + encode(d, 320, 180) : "I" + encode(ri.loadIcon(pm), 144, 144);
                             imageCache.put(key, img);
                         }
                         o.put("img", img.substring(1));
