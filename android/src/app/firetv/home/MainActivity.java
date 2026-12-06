@@ -398,6 +398,38 @@ public class MainActivity extends Activity {
             }
         }
 
+        /** Las últimas n apps usadas (3 días), de la más reciente a la más vieja: [{pkg,last}]. */
+        @JavascriptInterface
+        public String lastApps(int n) {
+            try {
+                UsageStatsManager um = (UsageStatsManager) getSystemService(Context.USAGE_STATS_SERVICE);
+                long now = System.currentTimeMillis();
+                Set<String> skip = new HashSet<>(HOMES);
+                skip.addAll(PASSING);
+                skip.add(getPackageName());
+                skip.addAll(Arrays.asList("com.amazon.smarthomemapviewapp", "com.amazon.tv.livetv", "com.esaba.downloader",
+                        "com.ionitech.airscreen", "com.amazon.whasettings", "com.amazon.firetv.troubleshooting", "com.amazon.venezia"));
+                Map<String, Long> last = new HashMap<>();
+                PackageManager pm = getPackageManager();
+                for (UsageStats u : um.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, now - 3 * 86400000L, now)) {
+                    String p = u.getPackageName();
+                    if (skip.contains(p) || u.getTotalTimeInForeground() < 20000) continue;
+                    if (pm.getLaunchIntentForPackage(p) == null && pm.getLeanbackLaunchIntentForPackage(p) == null) continue;
+                    Long t = last.get(p);
+                    if (t == null || u.getLastTimeUsed() > t) last.put(p, u.getLastTimeUsed());
+                }
+                List<Map.Entry<String, Long>> es = new ArrayList<>(last.entrySet());
+                java.util.Collections.sort(es, new java.util.Comparator<Map.Entry<String, Long>>() {
+                    public int compare(Map.Entry<String, Long> a, Map.Entry<String, Long> b) { return Long.compare(b.getValue(), a.getValue()); }
+                });
+                JSONArray out = new JSONArray();
+                for (int i = 0; i < es.size() && i < n; i++) out.put(new JSONObject().put("pkg", es.get(i).getKey()).put("last", es.get(i).getValue()));
+                return out.toString();
+            } catch (Exception e) {
+                return "[]";
+            }
+        }
+
         @JavascriptInterface
         public String config() {
             JSONObject o = new JSONObject();

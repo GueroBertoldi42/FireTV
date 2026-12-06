@@ -30,7 +30,24 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 .clock{position:absolute;right:96px;top:56px;text-align:right}
 .time{font:300 120px/1 "Inter Tight",sans-serif;letter-spacing:-.04em}
 .date{font:500 26px/1.3 Inter,sans-serif;color:rgba(255,255,255,.85);margin-top:6px}
-.cards{position:absolute;left:96px;right:96px;top:262px;display:flex;gap:22px;height:196px}
+.cards{position:absolute;left:96px;right:96px;top:250px;display:flex;gap:30px;align-items:flex-start}
+/* minimalista: texto sobre la foto; el vidrio aparece solo al seleccionar */
+.plain{border-radius:22px;padding:14px 20px 16px;border:1px solid transparent;text-shadow:0 1px 12px rgba(0,0,0,.5);height:226px}
+.plain.on{background:rgba(18,22,32,.42);border-color:rgba(255,255,255,.45);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);text-shadow:none}
+.plain h2,.cwrow h2{margin:0 0 10px;font:600 15px/1 Inter,sans-serif;color:rgba(255,255,255,.75);text-shadow:0 1px 10px rgba(0,0,0,.5)}
+.cwrow{padding-top:14px}
+.cwl{display:flex;gap:22px}
+.cwi{width:280px}
+.cwi .art{height:158px;border-radius:16px;background:#1c2233 center/cover no-repeat;position:relative;overflow:hidden;display:grid;place-items:center;box-shadow:0 14px 28px -14px rgba(0,0,0,.8)}
+.cwi .art img.ic{width:84px;height:84px;border-radius:18px}
+.cwi .art .w{font:700 30px/1 "Inter Tight",sans-serif;color:var(--t,#fff)}
+.cwi .art img.badge{position:absolute;left:9px;bottom:12px;width:34px;height:34px;border-radius:9px;box-shadow:0 3px 10px rgba(0,0,0,.6)}
+.cwi .art .bar{position:absolute;left:0;right:0;bottom:0;height:5px;margin:0;border-radius:0;background:rgba(0,0,0,.45)}
+.cwi .art .bar i{border-radius:0;background:#fff}
+.cwi b{display:block;margin-top:10px;font:600 19px/1.2 Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 10px rgba(0,0,0,.6)}
+.cwi small{display:block;margin-top:2px;font-size:14px;color:rgba(255,255,255,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 10px rgba(0,0,0,.6)}
+.cwi.f.on{transform:scale(1.06);box-shadow:none}
+.cwi.on .art{outline:3px solid rgba(255,255,255,.85);outline-offset:3px}
 .glass{background:rgba(18,22,32,.55);border:1px solid rgba(255,255,255,.16);border-radius:22px;padding:18px 22px;position:relative}
 @supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)){.glass{background:rgba(18,22,32,.40);backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%)}}
 .glass h2{margin:0 0 10px;font:600 15px/1 Inter,sans-serif;color:rgba(255,255,255,.7)}
@@ -44,13 +61,13 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 .cwt b{display:block;font:600 26px/1.15 Inter,sans-serif;margin-top:10px}
 .cwt p{margin:6px 0 0;font-size:17px;color:rgba(255,255,255,.72)}
 .cwt small{font-size:15px;color:rgba(255,255,255,.65)}
-.wx{width:400px}
+.wx{width:290px}
 .wx .now{display:flex;align-items:center;gap:10px}
 .wx .deg{font:300 62px/1 "Inter Tight",sans-serif;letter-spacing:-.04em}
 .wx p{margin:6px 0 0;font-size:16px;color:rgba(255,255,255,.82);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hours{display:grid;grid-template-columns:repeat(6,1fr);margin-top:14px;text-align:center;font-size:14px;color:rgba(255,255,255,.7)}
+.hours{display:grid;grid-template-columns:repeat(4,1fr);margin-top:14px;text-align:center;font-size:14px;color:rgba(255,255,255,.7)}
 .hours span{display:block;font-size:17px;color:#fff;font-weight:500}
-.cal{width:520px}
+.cal{width:400px}
 .cal .ev{grid-template-columns:92px 4px 1fr}
 .cal .ev time small{display:block;font:500 13px/1.2 Inter,sans-serif;color:rgba(255,255,255,.55);margin-bottom:2px;text-transform:capitalize}
 .cal p{margin:0;font-size:18px;color:rgba(255,255,255,.8)}
@@ -173,20 +190,14 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
     <div class="hello"><span id="greet">Hola</span><small id="sum"></small></div>
     <div class="clock"><div class="time" id="time"></div><div class="date" id="date"></div></div>
     <div class="cards">
-      <section class="glass cw f" id="cw" data-r="0" data-c="0" data-n="Continúa viendo">
-        <div class="poster" id="cwp"></div>
-        <div class="cwt">
-          <div><h2>Continúa viendo</h2><b id="cwn">—</b><p id="cwd"></p><div class="bar" id="cwbar" hidden><i></i></div></div>
-          <small>OK para volver</small>
-        </div>
-      </section>
-      <section class="glass wx f" id="wx" data-r="0" data-c="1" data-n="Clima">
+      <div class="cwrow"><h2>Continúa viendo</h2><div class="cwl" id="cwl"></div></div>
+      <section class="plain wx f" id="wx" data-r="0" data-c="3" data-n="Clima">
         <h2 id="wxh">Clima</h2>
         <div class="now"><span id="wxi"></span><div class="deg" id="wxd">–</div></div>
         <p id="wxt">Buscando el clima…</p>
         <div class="hours" id="hours"></div>
       </section>
-      <section class="glass cal f" id="cal" data-r="0" data-c="2" data-n="Calendario"><h2>Calendario · sin conectar</h2><p>Aquí aparecerán tus eventos de iCloud, incluidos los calendarios compartidos.</p><p>OK para ver cómo conectarlo</p></section>
+      <section class="plain cal f" id="cal" data-r="0" data-c="4" data-n="Calendario"><h2>Calendario · sin conectar</h2><p>Aquí aparecerán tus eventos de iCloud, incluidos los calendarios compartidos.</p><p>OK para ver cómo conectarlo</p></section>
     </div>
     <div class="sec" style="top:812px"><div class="label" id="label" style="display:none"></div><div class="row" id="favs"></div></div>
     <div class="sec peek" style="top:996px"><div class="label glabel">Todas las apps</div><div class="grid" id="all"></div>
@@ -338,7 +349,7 @@ var loadWeather=function(){
     $("wxi").innerHTML=sky.w==="s"&&!c.is_day?ICON.n:ICON[sky.w];
     $("wxd").textContent=temp+"°";
     $("wxt").textContent=sky.desc+" · "+hi+"° / "+lo+"°";
-    $("hours").innerHTML=[0,2,4,6,8,10].map(function(o){var t=j.hourly.time[k+o];if(t==null)return "";
+    $("hours").innerHTML=[0,3,6,9].map(function(o){var t=j.hourly.time[k+o];if(t==null)return "";
       return "<div>"+new Date(t*1000).getHours()+"h<span>"+Math.round(j.hourly.temperature_2m[k+o])+"°</span></div>"}).join("");
     $("sum").textContent=temp+"° "+sky.desc.toLowerCase()+(sky.city?" en "+sky.city:"");
     store.set("wx",{at:Date.now(),w:sky.w,snow:sky.snow,sr:sky.sunrise,ss:sky.sunset});
@@ -422,38 +433,34 @@ var launch=function(p){
 };
 
 /* ---------- continúa viendo ---------- */
-var lastPkg=null;
 var DEMO_NP={title:"Volcanes de México",sub:"Episodio 3",pos:1900e3,dur:2900e3,state:2,at:Date.now()-2*3600e3,art:"bg/storm_lake.jpg"};
 var ago=function(ms){var m=Math.round((Date.now()-ms)/60000);if(m<2)return "hace un momento";if(m<60)return "hace "+m+" min";var h=Math.round(m/60);if(h<24)return "hace "+h+" h";var d=Math.round(h/24);return d===1?"ayer":"hace "+d+" días"};
+var DEMO_CW=[{pkg:"com.netflix.ninja",last:Date.now()-2*3600e3,np:DEMO_NP},
+  {pkg:"com.disney.disneyplus",last:Date.now()-26*3600e3,np:{title:"Bluey",sub:"T2:E50 Tienda de hamburguesas",pos:240e3,dur:420e3,state:2,at:Date.now()-26*3600e3}},
+  {pkg:"com.amazon.firetv.youtube",last:Date.now()-3*864e5}];
 var renderCW=function(){
-  var o=null;
-  if(TV){try{var s=TV.lastApp();o=s?JSON.parse(s):null}catch(e){}}
-  else o={pkg:"com.netflix.ninja",last:Date.now()-2*3600e3};
-  var a=o&&byPkg[o.pkg];lastPkg=a?o.pkg:null;
-  var pp=$("cwp"),bar=$("cwbar");bar.hidden=true;
-  if(!a){pp.style.backgroundImage="";pp.style.background="#1c2233";pp.innerHTML="";$("cwn").textContent="Nada reciente";$("cwd").textContent="Lo último que veas aparecerá aquí";return}
-  /* título real de lo que se reproducía (sesión de video de la app) */
-  var np=null;
-  if(TV&&TV.nowPlaying){try{var ns=TV.nowPlaying(o.pkg);np=ns?JSON.parse(ns):null}catch(e){}}
-  else if(!TV)np=DEMO_NP;
-  if(np&&(!np.title||Date.now()-np.at>3*864e5))np=null;
-  if(np){
-    pp.innerHTML=a.img?'<img class="badge" src="'+a.img+'" alt="">':"";
-    if(np.art){pp.style.background="";pp.style.backgroundImage="url("+np.art+")"}
-    else if(a.img&&a.banner){pp.style.background="";pp.style.backgroundImage="url("+a.img+")";pp.innerHTML=""}
-    else{pp.style.backgroundImage="";pp.style.background=a.bg||a.color||"#1c2233"}
-    $("cwn").textContent=np.title;
-    var pos=np.pos||0;if(np.state===3&&np.posAt)pos+=(Date.now()-np.posAt)*(np.speed||1);
-    var left=np.dur>0?Math.max(0,Math.round((np.dur-pos)/60000)):null;
-    $("cwd").textContent=(np.sub?np.sub+" · ":"")+(left!=null&&left>0?"quedan "+(left>=60?Math.floor(left/60)+" h "+(left%60)+" min":left+" min"):a.name);
-    if(np.dur>0){bar.hidden=false;bar.firstChild.style.width=Math.min(100,Math.max(2,pos/np.dur*100))+"%"}
-    return}
-  pp.innerHTML="";pp.style.background="";
-  if(a.img&&a.banner)pp.style.backgroundImage="url("+a.img+")";
-  else if(a.img&&a.bg){pp.style.backgroundImage="";pp.style.background=a.bg;pp.innerHTML='<img class="ic" style="width:180px;height:180px" src="'+a.img+'" alt="">'}
-  else if(a.img){pp.style.backgroundImage="";pp.innerHTML='<img class="ic" src="'+a.img+'" alt="">'}
-  else{pp.style.background=a.color;pp.innerHTML='<span class="tile" style="background:none;box-shadow:none;--t:'+(a.text||"#fff")+'"><span>'+a.word+"</span></span>"}
-  $("cwn").textContent=a.name;$("cwd").textContent="Abierta "+ago(o.last);
+  var list=[];
+  if(TV){try{if(TV.lastApps)list=JSON.parse(TV.lastApps(6)||"[]");else{var s1=TV.lastApp();if(s1)list=[JSON.parse(s1)]}}catch(e){list=[]}}
+  else list=DEMO_CW;
+  list=list.filter(function(o){return byPkg[o.pkg]}).slice(0,3);
+  var h=list.map(function(o,i){
+    var a=byPkg[o.pkg],np=o.np||null;
+    if(TV&&TV.nowPlaying){try{var ns=TV.nowPlaying(o.pkg);np=ns?JSON.parse(ns):null}catch(e){}}
+    if(np&&(!np.title||Date.now()-np.at>3*864e5))np=null;
+    var st,inner="",bar="",sub;
+    if(np&&np.art)st="background-image:url("+np.art+")";
+    else if(a.img&&a.banner)st="background-image:url("+a.img+")";
+    else{st="background:"+(a.bg||a.color||"#1c2233")+";--t:"+(a.text||"#fff");inner=a.img?'<img class="ic" src="'+a.img+'" alt="">':'<span class="w">'+(a.word||esc(a.name))+"</span>"}
+    if(np&&np.art&&a.img)inner+='<img class="badge" src="'+a.img+'" alt="">';
+    if(np){var pos=np.pos||0;if(np.state===3&&np.posAt)pos+=(Date.now()-np.posAt)*(np.speed||1);
+      var left=np.dur>0?Math.max(0,Math.round((np.dur-pos)/60000)):null;
+      if(np.dur>0)bar='<span class="bar"><i style="width:'+Math.min(100,Math.max(3,pos/np.dur*100))+'%"></i></span>';
+      sub=(np.sub?np.sub+" · ":"")+(left?"quedan "+(left>=60?Math.floor(left/60)+" h "+(left%60)+" min":left+" min"):a.name)}
+    else sub=a.name+" · "+ago(o.last);
+    return '<div class="cwi f" data-r="0" data-c="'+i+'" data-cw="'+esc(o.pkg)+'" data-n="'+esc(a.name)+'"><div class="art" style="'+st+'">'+inner+bar+"</div><b>"+esc(np?np.title:a.name)+"</b><small>"+esc(sub)+"</small></div>"}).join("");
+  if(!list.length)h='<div class="cwi f" data-r="0" data-c="0" data-n="Continúa viendo"><div class="art"></div><b>Nada reciente</b><small>Lo último que veas aparecerá aquí</small></div>';
+  $("cwl").innerHTML=h;
+  var n=Math.max(1,list.length);$("wx").dataset.c=n;$("cal").dataset.c=n+1;
 };
 
 /* ---------- ventanas (calendario, ajustes) ---------- */
@@ -721,7 +728,7 @@ var setFocus=function(e){
   else if(r===0)label.textContent="";
   var a=byPkg[e.dataset.p];glow.style.setProperty("--glow",a?glowOf(a):e.id==="home"?"#ffd166":"#6aa7ff");
   if(e.id==="cal")glow.style.setProperty("--glow","#ff9f0a");
-  if(e.id==="cw"&&lastPkg)glow.style.setProperty("--glow",glowOf(byPkg[lastPkg]));
+  if(e.dataset.cw&&byPkg[e.dataset.cw])glow.style.setProperty("--glow",glowOf(byPkg[e.dataset.cw]));
   e.classList.toggle("mv",moving);
 };
 var loc=function(){var r=+cur.dataset.r,c=+cur.dataset.c;return r===1?["f",c]:["a",(r-2)*COLS+c]};
@@ -745,7 +752,7 @@ var setMoving=function(v){
   if(v)toast("Moviendo "+cur.dataset.n+" · flechas para moverla, OK para soltar",true);else{$("tip").classList.remove("show");saveOrder()}
 };
 var activate=function(){
-  if(cur.id==="cw"){if(lastPkg)launch(lastPkg);return}
+  if(cur.classList.contains("cwi")){if(cur.dataset.cw)launch(cur.dataset.cw);return}
   if(cur.id==="cal"){openCalendar();return}
   if(cur.id==="wx"){openWeather();return}
   cur.animate&&cur.animate([{opacity:1},{opacity:.7},{opacity:1}],{duration:200});
