@@ -30,27 +30,29 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 .clock{position:absolute;right:96px;top:56px;text-align:right}
 .time{font:300 120px/1 "Inter Tight",sans-serif;letter-spacing:-.04em}
 .date{font:500 26px/1.3 Inter,sans-serif;color:rgba(255,255,255,.85);margin-top:6px}
-.cards{position:absolute;left:96px;right:96px;top:262px;display:flex;gap:22px;height:214px}
+.cards{position:absolute;left:96px;right:96px;top:262px;display:flex;gap:22px;height:196px}
 .glass{background:rgba(18,22,32,.55);border:1px solid rgba(255,255,255,.16);border-radius:22px;padding:18px 22px;position:relative}
 @supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)){.glass{background:rgba(18,22,32,.40);backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%)}}
 .glass h2{margin:0 0 10px;font:600 15px/1 Inter,sans-serif;color:rgba(255,255,255,.7)}
 .f{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s,border-color .25s}
 .f.on{transform:scale(1.05);box-shadow:0 30px 50px -18px rgba(0,0,0,.85);border-color:rgba(255,255,255,.6);z-index:3}
-.cw{width:660px;display:flex;gap:18px;padding:16px}
-.poster{flex:none;width:340px;border-radius:14px;background:#1c2233 center/cover no-repeat;position:relative;overflow:hidden;display:grid;place-items:center}
+.cw{width:600px;display:flex;gap:18px;padding:16px}
+.poster{flex:none;width:290px;border-radius:14px;background:#1c2233 center/cover no-repeat;position:relative;overflow:hidden;display:grid;place-items:center}
 .poster img.ic{width:96px;height:96px}
 .cwt{display:flex;flex-direction:column;justify-content:space-between;padding:4px 0}
 .cwt h2{margin:0}
 .cwt b{display:block;font:600 26px/1.15 Inter,sans-serif;margin-top:10px}
 .cwt p{margin:6px 0 0;font-size:17px;color:rgba(255,255,255,.72)}
 .cwt small{font-size:15px;color:rgba(255,255,255,.65)}
-.wx{width:430px}
+.wx{width:400px}
 .wx .now{display:flex;align-items:center;gap:10px}
 .wx .deg{font:300 62px/1 "Inter Tight",sans-serif;letter-spacing:-.04em}
 .wx p{margin:6px 0 0;font-size:16px;color:rgba(255,255,255,.82);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hours{display:grid;grid-template-columns:repeat(6,1fr);margin-top:14px;text-align:center;font-size:14px;color:rgba(255,255,255,.7)}
 .hours span{display:block;font-size:17px;color:#fff;font-weight:500}
-.cal{flex:1}
+.cal{width:520px}
+.cal .ev{grid-template-columns:92px 4px 1fr}
+.cal .ev time small{display:block;font:500 13px/1.2 Inter,sans-serif;color:rgba(255,255,255,.55);margin-bottom:2px;text-transform:capitalize}
 .cal p{margin:0;font-size:18px;color:rgba(255,255,255,.8)}
 .cal p+p{margin-top:10px;font-size:15px;color:rgba(255,255,255,.55)}
 .home{width:390px}
@@ -646,16 +648,14 @@ var dayKey=function(t){var d=new Date(t);d.setHours(0,0,0,0);return d.getTime()}
 var dayName=function(t){var today=dayKey(Date.now()),k=dayKey(t),diff=Math.round((k-today)/864e5);
   if(diff<=0)return "Hoy";if(diff===1)return "Mañana";var d=new Date(t);return dias[d.getDay()]+" "+d.getDate()};
 var evRow=function(e){return '<div class="ev"><time>'+(e.allDay?"Todo el día":hhmm(e.start))+'</time><i style="background:'+esc(e.color||"#0a84ff")+'"></i><div><b>'+esc(e.title)+"</b><small>"+esc(e.location?e.location+" · "+e.cal:e.cal)+"</small></div></div>"};
+var shortDay=function(t){var n=dayName(t);return n==="Hoy"||n==="Mañana"?n:n.slice(0,3)+n.slice(n.indexOf(" "))};
+var calRow=function(e,now){var t=Math.max(e.start,now);return '<div class="ev"><time><small>'+esc(shortDay(t))+"</small>"+(e.allDay?"Todo el día":hhmm(e.start))+'</time><i style="background:'+esc(e.color||"#0a84ff")+'"></i><div><b>'+esc(e.title)+"</b>"+(e.location?"<small>"+esc(e.location)+"</small>":"")+"</div></div>"};
 var renderCalCard=function(){
   var c=calData(),box=$("cal");
-  if(!c.connected){box.innerHTML='<h2>Calendario · sin conectar</h2><p>Aquí aparecerán tus eventos de iCloud, incluidos los calendarios compartidos.</p><p>OK para conectarlo desde tu iPhone</p>';return}
-  var now=Date.now(),end=dayKey(now)+864e5;
-  var today=c.events.filter(function(e){return e.end>now&&e.start<end});
-  var names=c.calendars.map(function(x){return x.name}).join(", ");
-  var h='<h2>Hoy · '+esc(names||"iCloud")+"</h2>";
-  if(today.length)h+=today.slice(0,3).map(evRow).join("");
-  else{var next=c.events.filter(function(e){return e.start>=end})[0];
-    h+='<p class="none">Nada más por hoy</p>'+(next?'<p>'+esc(dayName(next.start))+": "+esc(next.title)+(next.allDay?"":" · "+hhmm(next.start))+"</p>":"")}
+  if(!c.connected){box.innerHTML='<h2>Calendario</h2><p>Tus eventos de iCloud, incluidos los compartidos.</p><p>OK para conectarlo desde tu iPhone</p>';return}
+  var now=Date.now(),next=c.events.filter(function(e){return e.end>now}).slice(0,3);
+  var h='<h2>Calendario · '+esc(c.calendars.map(function(x){return x.name}).join(", ")||"iCloud")+"</h2>";
+  h+=next.length?next.map(function(e){return calRow(e,now)}).join(""):'<p class="none">Nada en los próximos 7 días</p>';
   if(c.error&&!c.events.length)h+='<p>'+esc(c.error)+"</p>";
   box.innerHTML=h;
 };
