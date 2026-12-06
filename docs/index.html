@@ -65,7 +65,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 .tile>img.bn{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .tile .icw{display:flex;flex-direction:column;align-items:center;gap:8px;font:600 17px/1.1 Inter,sans-serif;max-width:196px}
 .tile .icw img{width:72px;height:72px;border-radius:16px}
-.tile>img.fb{height:100%;width:auto}
+.tile .icw img.fbi{width:76px;height:76px;border-radius:18px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
 .tile .icw span{max-width:196px;overflow:hidden;text-overflow:ellipsis}
 .tile em{font-style:normal;font-weight:500;font-size:.62em;opacity:.9}
 .tile::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(115deg,rgba(255,255,255,.32) 0%,rgba(255,255,255,0) 40%);opacity:0;transition:opacity .25s}
@@ -359,6 +359,7 @@ var tick=function(){var d=new Date();$("time").textContent=d.getHours()+":"+Stri
 /* ---------- apps ---------- */
 var COLS=7; /* favoritas y todas las apps comparten la misma cuadrícula */
 var HIDE=["app.firetv.home","io.github.toolicious.homeonfire","com.leanbitlab.ltvL"];
+var HIDDEN_DEFAULT=["com.amazon.whasettings","com.amazon.firetv.troubleshooting"]; /* apps internas de Amazon; se regresan en ☰ → Apps ocultas */
 var FAV_DEFAULT=["com.netflix.ninja","com.amazon.firetv.youtube","com.google.android.youtube.tv","com.disney.disneyplus","com.wbd.stream","com.hbo.hbonow","com.amazon.firebat","com.amazon.avod.thirdpartyclient","com.apple.atve.amazon.appletv","com.spotify.tv.android"];
 var SETTINGS={pkg:"@settings",name:"Configuración",color:"#2c2c2e",word:"Ajustes"};
 var HOME_PKGS=["com.amazon.smarthomemapviewapp","com.amazon.ftv.smarthome","com.amazon.dee.app"];
@@ -370,7 +371,7 @@ var readApps=function(){
   if(TV){try{list=JSON.parse(TV.apps())}catch(e){list=[]}}
   else list=SAMPLE.map(function(s){return {pkg:s[0],name:s[1],color:s[2],word:s[3],text:s[4]}});
   byPkg={};allApps={};homePkg=null;
-  var hidden=store.get("hidden",[]);
+  var hidden=store.get("hidden",HIDDEN_DEFAULT);
   list.forEach(function(a){
     if(HOME_PKGS.indexOf(a.pkg)>=0&&!homePkg)homePkg=a.pkg;
     allApps[a.pkg]=a;
@@ -385,6 +386,8 @@ var readApps=function(){
     .sort(function(a,b){return byPkg[a].name.localeCompare(byPkg[b].name,"es")});
   fresh.forEach(function(p){if(favs.length<7&&!saved)favs.push(p);else rest.push(p)});
   if(!seen[SETTINGS.pkg])rest.push(SETTINGS.pkg);
+  /* favoritas siempre 7: si falta una (desinstalada u oculta), sube la primera de Todas las apps */
+  while(favs.length<7&&rest.length&&rest[0]!==SETTINGS.pkg)favs.push(rest.shift());
 };
 var saveOrder=function(){store.set("order",{favs:favs,rest:rest})};
 
@@ -402,7 +405,7 @@ var glowOf=function(a){
 var tile=function(p,r,c){
   var a=byPkg[p],inner;
   if(a.img&&a.banner)inner='<img class="bn" src="'+a.img+'" alt="">';
-  else if(a.img&&a.bg)inner='<img class="fb" src="'+a.img+'" alt="">';
+  else if(a.img&&a.bg)inner='<div class="icw"><img class="fbi" src="'+a.img+'" alt=""><span>'+esc(a.name)+'</span></div>';
   else if(a.img)inner='<div class="icw"><img src="'+a.img+'" alt=""><span>'+esc(a.name)+'</span></div>';
   else inner="<span>"+(a.word||esc(a.name))+"</span>";
   var st=a.color?"--c:"+a.color+";--t:"+(a.text||"#fff"):a.bg?"--c:"+a.bg:"";
@@ -515,7 +518,7 @@ var nightOn=function(){if(/[?&]noche/.test(location.search))return true;if(night
 var applyNight=function(){stage.classList.toggle("nightmode",nightOn())};
 var placeName=function(){var p=store.get("place",null);return p&&p.name||sky.city||cfg.city||"Automática"};
 var openOptions=function(){
-  var t=cur&&cur.classList.contains("tile")&&cur.dataset.p!==SETTINGS.pkg?cur:null,hidden=store.get("hidden",[]),L=[];
+  var t=cur&&cur.classList.contains("tile")&&cur.dataset.p!==SETTINGS.pkg?cur:null,hidden=store.get("hidden",HIDDEN_DEFAULT),L=[];
   if(t){var tp=t.dataset.p,tn=t.dataset.n;
     L.push({ic:SVG('<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>'),t:"Mover "+tn,run:function(){setFocus(t);setMoving(true)}});
     L.push({ic:SVG('<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6C3.8 8.4 2 12 2 12s4 7 10 7a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/>'),t:"Ocultar "+tn,run:function(){hideApp(tp,tn)}})}
@@ -535,11 +538,11 @@ var openOptions=function(){
 var setVal=function(v){var el=$("mbox").querySelectorAll(".mi")[modal.idx].querySelector(".val");if(el)el.textContent=v};
 var refreshApps=function(){var p=cur&&cur.dataset.p,L=cur?[+cur.dataset.r,+cur.dataset.c]:[1,0];readApps();renderApps();saveOrder();
   setFocus((p&&stage.querySelector('.f[data-p="'+p.replace(/"/g,"")+'"]'))||at(L[0],L[1])||at(L[0],L[1]-1)||at(1,0))};
-var hideApp=function(p,n){var h=store.get("hidden",[]);if(h.indexOf(p)<0)h.push(p);store.set("hidden",h);refreshApps();toast("Ocultaste "+n+" · ☰ → Apps ocultas para regresarla")};
+var hideApp=function(p,n){var h=store.get("hidden",HIDDEN_DEFAULT);if(h.indexOf(p)<0)h.push(p);store.set("hidden",h);refreshApps();toast("Ocultaste "+n+" · ☰ → Apps ocultas para regresarla")};
 var openHidden=function(){
-  var h=store.get("hidden",[]).filter(function(p){return allApps[p]||!TV});
+  var h=store.get("hidden",HIDDEN_DEFAULT).filter(function(p){return allApps[p]||!TV});
   var name=function(p){return allApps[p]?allApps[p].name:p};
-  openModal({items:h.map(function(p){return {run:function(){store.set("hidden",store.get("hidden",[]).filter(function(x){return x!==p}));refreshApps();toast(name(p)+" regresó a Todas las apps")}}}),
+  openModal({items:h.map(function(p){return {run:function(){store.set("hidden",store.get("hidden",HIDDEN_DEFAULT).filter(function(x){return x!==p}));refreshApps();toast(name(p)+" regresó a Todas las apps")}}}),
     html:'<h3>Apps ocultas</h3><p class="msub">OK para regresarla a Todas las apps</p><div class="mlist">'+
     h.map(function(p){var a=allApps[p];return '<div class="mi">'+(a&&a.img?'<img src="'+a.img+'" alt="" style="width:44px;height:'+(a.banner?25:44)+'px;border-radius:8px;object-fit:cover">':"")+"<span>"+esc(name(p))+"</span></div>"}).join("")+
     "</div>"+(h.length?"":'<p class="msub">No hay apps ocultas</p>')+'<p class="mhint">Atrás para cerrar</p>'});
