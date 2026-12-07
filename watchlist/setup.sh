@@ -1,0 +1,44 @@
+#!/bin/zsh
+# Configura y despliega el backend del watchlist en TU proyecto de Supabase.
+# Las llaves se piden aquí, se guardan en el Llavero de macOS y se mandan solo a Supabase:
+# nunca quedan en archivos del repo ni en el chat.
+#
+#   ./setup.sh keys     guarda TMDB y Anthropic en el Llavero (pide cada una, sin mostrarla)
+#   ./setup.sh deploy   enlaza el proyecto, sube la base, los secretos y las 3 funciones
+#   ./setup.sh undo     borra las llaves del Llavero (el proyecto en Supabase se borra desde su web)
+set -e
+cd "${0:A:h}"
+SVC=firetv-watchlist
+
+ask() { # nombre, descripción
+  local v; print -n "$2: "; read -rs v; print
+  [[ -z "$v" ]] && { print "  (vacío, no guardé nada)"; return; }
+  security add-generic-password -U -s $SVC -a "$1" -w "$v" && print "  ✓ $1 guardada en el Llavero"
+}
+get() { security find-generic-password -s $SVC -a "$1" -w 2>/dev/null; }
+
+case "$1" in
+  keys)
+    ask TMDB_TOKEN "TMDB · API Read Access Token (el largo, empieza con eyJ)"
+    ask ANTHROPIC_API_KEY "Anthropic · API key (empieza con sk-ant-)"
+    ;;
+  deploy)
+    command -v supabase >/dev/null || { print "Falta la CLI: brew install supabase/tap/supabase"; exit 1; }
+    [[ -n "$(get TMDB_TOKEN)" && -n "$(get ANTHROPIC_API_KEY)" ]] || { print "Primero: ./setup.sh keys"; exit 1; }
+    print -n "Project ref de Supabase (Settings → General, p. ej. abcd1234efgh): "; read -r REF
+    supabase login                       # abre el navegador; tú inicias sesión
+    supabase link --project-ref "$REF"   # te pide la contraseña de la base (la escribes tú)
+    supabase db push
+    supabase secrets set --project-ref "$REF" TMDB_TOKEN="$(get TMDB_TOKEN)" ANTHROPIC_API_KEY="$(get ANTHROPIC_API_KEY)"
+    supabase functions deploy tmdb --project-ref "$REF"
+    supabase functions deploy recommend --project-ref "$REF"
+    supabase functions deploy tv --project-ref "$REF" --no-verify-jwt
+    print "\n✓ Listo. Ahora pon la URL y la anon key en docs/watchlist/config.js (Settings → API)."
+    ;;
+  undo)
+    security delete-generic-password -s $SVC -a TMDB_TOKEN >/dev/null 2>&1 || true
+    security delete-generic-password -s $SVC -a ANTHROPIC_API_KEY >/dev/null 2>&1 || true
+    print "✓ Llaves borradas del Llavero"
+    ;;
+  *) sed -n '2,9p' "$0" ;;
+esac

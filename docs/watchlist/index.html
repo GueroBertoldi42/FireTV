@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Para ver">
+<meta name="theme-color" content="#0b0b10">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Para ver</title>
+<style>
+:root{--bg:#0b0b10;--card:#17171f;--card2:#20202a;--line:rgba(255,255,255,.08);--txt:#f4f4f7;--dim:#9a9aa8;--acc:#ff5f6d;--acc2:#7b5cff;--ok:#34c759;--star:#ffcc33;
+  --st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;overscroll-behavior-y:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+input,textarea{font:inherit;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;width:100%;outline:none}
+input:focus,textarea:focus{border-color:rgba(255,255,255,.25)}
+h1{font-size:34px;line-height:1.1;margin:0;letter-spacing:-.02em}
+h2{font-size:22px;margin:0 0 10px}
+.hide{display:none!important}
+.dim{color:var(--dim)}
+/* ---------- estructura ---------- */
+header{position:sticky;top:0;z-index:5;padding:calc(var(--st) + 14px) 18px 12px;background:linear-gradient(var(--bg) 70%,rgba(11,11,16,0));display:flex;align-items:flex-end;gap:10px}
+header h1{flex:1}
+.hbtn{width:38px;height:38px;border-radius:50%;background:var(--card2);display:grid;place-items:center;flex:none}
+.hbtn svg{width:20px;height:20px}
+main{padding:0 18px calc(var(--sb) + 96px)}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:space-around;padding:8px 8px calc(var(--sb) + 8px);background:rgba(18,18,24,.82);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid var(--line)}
+nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--dim);padding:4px 14px}
+nav button svg{width:26px;height:26px}
+nav button.on{color:var(--txt)}
+.seg{display:flex;background:var(--card);border-radius:10px;padding:3px;margin:4px 0 16px}
+.seg button{flex:1;padding:7px 4px;border-radius:8px;font-size:14px;color:var(--dim)}
+.seg button.on{background:var(--card2);color:var(--txt);font-weight:600}
+/* ---------- tarjetas ---------- */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px 12px}
+.it{text-align:left;display:block;width:100%}
+.post{position:relative;aspect-ratio:2/3;border-radius:12px;overflow:hidden;background:linear-gradient(140deg,#2a2a38,#15151d);box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.post img{width:100%;height:100%;object-fit:cover;display:block}
+.post .ph{position:absolute;inset:0;display:flex;align-items:flex-end;padding:12px;font-weight:700;font-size:17px;line-height:1.15}
+.post .chip{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.65);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-size:11px;font-weight:600;padding:3px 8px;border-radius:20px}
+.post .chip.w{background:var(--acc)}
+.post .logos{position:absolute;right:6px;bottom:6px;display:flex;gap:4px}
+.post .logos img{width:24px;height:24px;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.it b{display:block;margin-top:8px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it small{display:block;color:var(--dim);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stars{color:var(--star);letter-spacing:1px;font-size:13px}
+.empty{text-align:center;color:var(--dim);padding:60px 20px}
+.empty b{display:block;color:var(--txt);font-size:18px;margin-bottom:6px}
+/* ---------- botones ---------- */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px;border-radius:14px;background:var(--txt);color:#000;font-weight:600;font-size:16px}
+.btn.sec{background:var(--card2);color:var(--txt)}
+.btn.acc{background:linear-gradient(90deg,var(--acc),var(--acc2));color:#fff}
+.btn:disabled{opacity:.45}
+.row{display:flex;gap:10px}
+.pill{padding:9px 14px;border-radius:20px;background:var(--card2);font-size:15px;border:1px solid transparent}
+.pill.on{background:rgba(255,95,109,.18);border-color:var(--acc);color:#fff}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+/* ---------- hoja (sheet) ---------- */
+.veil{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .25s}
+.veil.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;max-height:calc(100vh - var(--st) - 20px);overflow-y:auto;-webkit-overflow-scrolling:touch;background:#121219;border-radius:20px 20px 0 0;transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);padding:0 0 calc(var(--sb) + 24px)}
+.sheet.on{transform:none}
+.sheet.tall{min-height:calc(100vh - var(--st) - 20px)}
+.grab{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:linear-gradient(#121219 60%,rgba(18,18,25,0))}
+.grab .x{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center;font-size:18px}
+.sbody{padding:0 18px}
+.hero{display:flex;gap:16px;margin-bottom:16px}
+.hero .post{width:118px;flex:none}
+.hero h2{font-size:24px;line-height:1.15;margin:4px 0 6px}
+.meta{color:var(--dim);font-size:14px}
+.ov{color:#d7d7de;font-size:15px;margin:0 0 18px}
+.sec-t{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);margin:20px 0 10px}
+.prov{display:flex;flex-direction:column;gap:8px}
+.prov a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:var(--card);color:var(--txt);text-decoration:none}
+.prov a img{width:36px;height:36px;border-radius:8px}
+.prov a span{flex:1;font-weight:600}
+.prov a i{font-style:normal;color:var(--dim);font-size:14px}
+.rate{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:var(--card);margin-bottom:8px}
+.rate .who{width:70px;font-weight:600;font-size:15px}
+.rate .st{display:flex;gap:4px}
+.rate .st button{font-size:28px;line-height:1;color:#3a3a46}
+.rate .st button.on{color:var(--star)}
+.rate .st span{font-size:24px;color:#3a3a46}.rate .st span.on{color:var(--star)}
+.danger{color:#ff6b6b;text-align:center;width:100%;padding:16px;margin-top:10px}
+/* ---------- búsqueda ---------- */
+.res{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.res .post{width:54px;flex:none;border-radius:8px}
+.res .post .ph{font-size:10px;padding:4px}
+.res div.t{flex:1;min-width:0;text-align:left}
+.res b{display:block;font-size:16px}
+.res small{color:var(--dim);font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.res .add{width:34px;height:34px;border-radius:50%;background:var(--card2);display:grid;place-items:center;font-size:22px;flex:none}
+.res .add.in{background:var(--ok);font-size:16px}
+/* ---------- cuestionario ---------- */
+.quiz{padding-top:6px}
+.qstep{margin-bottom:26px}
+.qstep h3{font-size:18px;margin:0 0 12px}
+.big{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.big button{background:var(--card);border-radius:16px;padding:16px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:14px;border:1px solid transparent}
+.big button i{font-style:normal;font-size:28px}
+.big button.on{border-color:var(--acc);background:rgba(255,95,109,.14)}
+.pick{display:flex;gap:14px;background:var(--card);border-radius:16px;padding:12px;margin-bottom:12px}
+.pick .post{width:96px;flex:none}
+.pick .t{flex:1;min-width:0;display:flex;flex-direction:column}
+.pick b{font-size:17px;line-height:1.2}
+.pick .why{font-size:14px;color:#d7d7de;margin:6px 0 8px;flex:1}
+.pick .pl{display:flex;gap:4px;margin-bottom:8px}.pick .pl img{width:22px;height:22px;border-radius:5px}
+.pick .btn{padding:9px;font-size:14px;border-radius:10px}
+.spin{width:36px;height:36px;border:3px solid rgba(255,255,255,.15);border-top-color:var(--acc);border-radius:50%;animation:sp 1s linear infinite;margin:30px auto 12px}
+@keyframes sp{to{transform:rotate(360deg)}}
+/* ---------- login ---------- */
+.login{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:calc(var(--st) + 30px) 26px calc(var(--sb) + 30px);gap:14px}
+.login .logo{width:84px;height:84px;border-radius:20px;margin-bottom:6px}
+.login p{color:var(--dim);margin:0 0 8px}
+.toast{position:fixed;left:50%;bottom:calc(var(--sb) + 92px);transform:translateX(-50%) translateY(20px);z-index:30;background:#2a2a35;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;max-width:88vw;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.demo{background:rgba(123,92,255,.18);color:#cbbfff;font-size:12px;text-align:center;padding:6px;border-radius:10px;margin-bottom:12px}
+.code{font:600 30px ui-monospace,Menlo,monospace;letter-spacing:.18em;text-align:center;background:var(--card);border-radius:14px;padding:16px;margin:8px 0;user-select:all;-webkit-user-select:all;word-break:break-all}
+.code.sm{font-size:14px;letter-spacing:0}
+.list{background:var(--card);border-radius:14px;overflow:hidden}
+.list>*{display:flex;align-items:center;gap:12px;padding:14px;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.list>*:last-child{border-bottom:0}
+.list span{flex:1}
+.list i{font-style:normal;color:var(--dim)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="veil" id="veil"></div>
+<div class="sheet" id="sheet"></div>
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script type="module">
+/* =====================================================================
+   Para ver · watchlist compartido (Gueri y Ana Pao)
+   - Datos: Supabase (RLS). Catálogo: TMDB. Recomendaciones: Claude.
+   - Sin config → modo demo con datos en localStorage.
+   ===================================================================== */
+const CFG = window.WATCHLIST_CONFIG || {};
+const DEMO = !CFG.url || new URLSearchParams(location.search).has("demo");
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const toast = (t) => { const e = $("#toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 2600); };
+const ICON = {
+  list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8"/></svg>',
+  seen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l2.6 5.5 6 .8-4.4 4.1 1.1 6L12 16.6 6.7 19.4l1.1-6L3.4 9.3l6-.8z"/></svg>',
+  disc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+};
+const PLATFORMS = ["Netflix", "Disney+", "Prime Video", "Max", "Apple TV+", "Paramount+", "ViX", "Mubi"];
+const GENRES = ["Comedia", "Drama", "Thriller", "Acción", "Ciencia ficción", "Romance", "Terror", "Animación", "Documental", "Crimen", "Fantasía", "Misterio"];
+const MOODS = [["ligero", "😌 Algo ligero"], ["reir", "😂 Reírnos"], ["tension", "😰 Tensión"], ["llorar", "🥲 Que nos mueva"], ["pensar", "🤯 Que nos vuele la cabeza"], ["comfort", "🛋️ Comfort / ya conocido"]];
+
+/* =====================================================================
+   API real (Supabase)
+   ===================================================================== */
+async function realApi() {
+  const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
+  const sb = createClient(CFG.url, CFG.anonKey, { auth: { persistSession: true, autoRefreshToken: true } });
+  const fn = async (name, body) => {
+    const { data, error } = await sb.functions.invoke(name, { body });
+    if (error) {
+      let msg = error.message;
+      try { const j = await error.context.json(); if (j.error) msg = j.error; } catch {}
+      throw new Error(msg);
+    }
+    return data;
+  };
+  const must = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
+  let uid = null;
+  return {
+    async session() { const { data } = await sb.auth.getSession(); uid = data.session?.user.id ?? null; return uid; },
+    async sendCode(email) { must(await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } })); },
+    async verify(email, token) { const d = must(await sb.auth.verifyOtp({ email, token, type: "email" })); uid = d.user.id; },
+    async signOut() { await sb.auth.signOut(); },
+    me: () => uid,
+    async profiles() { return must(await sb.from("profiles").select("id,name")); },
+    async setName(name) { must(await sb.from("profiles").update({ name }).eq("id", uid)); },
+    async lists() { return must(await sb.from("lists").select("id,name").order("created_at")); },
+    async createList(name) { return must(await sb.from("lists").insert({ name }).select("id,name").single()); },
+    async join(code) { return must(await sb.rpc("join_list", { invite: code })); },
+    async invite(list_id) { return must(await sb.from("list_invites").insert({ list_id }).select("code").single()).code; },
+    async tvToken(list_id) { return must(await sb.rpc("create_tv_token", { l: list_id })); },
+    async items(list_id) { return must(await sb.from("items").select("*, ratings(user_id,stars,note)").eq("list_id", list_id).order("added_at", { ascending: false })); },
+    async add(list_id, t, status = "to_watch") {
+      const row = { list_id, tmdb_id: t.tmdb_id, kind: t.kind, title: t.title, year: t.year, poster: t.poster, genres: t.genres || [], overview: t.overview || "", providers: t.providers || {}, status };
+      if (status === "watched") row.watched_at = new Date().toISOString();
+      return must(await sb.from("items").insert(row).select().single());
+    },
+    async update(id, patch) { must(await sb.from("items").update(patch).eq("id", id)); },
+    async remove(id) { must(await sb.from("items").delete().eq("id", id)); },
+    async rate(item_id, stars, note = "") { must(await sb.from("ratings").upsert({ item_id, user_id: uid, stars, note, updated_at: new Date().toISOString() })); },
+    async unrate(item_id) { must(await sb.from("ratings").delete().eq("item_id", item_id).eq("user_id", uid)); },
+    async search(q) { return (await fn("tmdb", { action: "search", q })).results; },
+    async details(kind, id) { return await fn("tmdb", { action: "details", kind, id }); },
+    async recommend(list_id, answers) { return (await fn("recommend", { list_id, answers })).picks; },
+    live(list_id, cb) {
+      const ch = sb.channel("list-" + list_id)
+        .on("postgres_changes", { event: "*", schema: "public", table: "items", filter: "list_id=eq." + list_id }, cb)
+        .on("postgres_changes", { event: "*", schema: "public", table: "ratings" }, cb)
+        .subscribe();
+      return () => sb.removeChannel(ch);
+    },
+  };
+}
+
+/* =====================================================================
+   API demo (localStorage) — mismo contrato que la real
+   ===================================================================== */
+function demoApi() {
+  const P = (name) => ({ id: name === "Netflix" ? 8 : name === "Disney+" ? 337 : name === "Prime Video" ? 119 : name === "Max" ? 1899 : name === "Apple TV+" ? 350 : 531, name, logo: null, url: "#" });
+  const CAT = [
+    { tmdb_id: 1, kind: "tv", title: "Severance", year: 2022, genres: ["Drama", "Misterio", "Ciencia ficción"], overview: "Empleados de una empresa separan quirúrgicamente sus recuerdos del trabajo de su vida personal.", seasons: 2, providers: { flatrate: [P("Apple TV+")] } },
+    { tmdb_id: 2, kind: "movie", title: "Past Lives", year: 2023, genres: ["Romance", "Drama"], overview: "Dos amigos de la infancia se reencuentran décadas después en Nueva York.", runtime: 106, providers: { flatrate: [P("Prime Video")] } },
+    { tmdb_id: 3, kind: "tv", title: "The Bear", year: 2022, genres: ["Comedia", "Drama"], overview: "Un chef de alta cocina regresa a Chicago para llevar el local de sándwiches de su familia.", seasons: 3, providers: { flatrate: [P("Disney+")] } },
+    { tmdb_id: 4, kind: "movie", title: "Dune: Parte dos", year: 2024, genres: ["Ciencia ficción", "Aventura"], overview: "Paul Atreides se une a los Fremen mientras busca venganza.", runtime: 166, providers: { flatrate: [P("Max")] } },
+    { tmdb_id: 5, kind: "tv", title: "Shōgun", year: 2024, genres: ["Drama", "Historia"], overview: "Japón, 1600: un navegante inglés queda atrapado en una guerra por el poder.", seasons: 1, providers: { flatrate: [P("Disney+")] } },
+    { tmdb_id: 6, kind: "movie", title: "Roma", year: 2018, genres: ["Drama"], overview: "Un año en la vida de una trabajadora doméstica en la Ciudad de México de los setenta.", runtime: 135, providers: { flatrate: [P("Netflix")] } },
+    { tmdb_id: 7, kind: "tv", title: "Only Murders in the Building", year: 2021, genres: ["Comedia", "Crimen", "Misterio"], overview: "Tres vecinos obsesionados con un podcast de crímenes investigan una muerte en su edificio.", seasons: 4, providers: { flatrate: [P("Disney+")] } },
+    { tmdb_id: 8, kind: "movie", title: "Todo en todas partes al mismo tiempo", year: 2022, genres: ["Acción", "Comedia", "Ciencia ficción"], overview: "Una dueña de lavandería descubre que puede vivir sus vidas en otros universos.", runtime: 139, providers: { flatrate: [P("Prime Video")] } },
+    { tmdb_id: 9, kind: "tv", title: "Bluey", year: 2018, genres: ["Animación", "Familia"], overview: "Una perrita y su familia convierten lo cotidiano en juegos.", seasons: 3, providers: { flatrate: [P("Disney+")] } },
+    { tmdb_id: 10, kind: "movie", title: "La sociedad de la nieve", year: 2023, genres: ["Drama", "Historia"], overview: "La historia del vuelo 571 que se estrelló en los Andes en 1972.", runtime: 144, providers: { flatrate: [P("Netflix")] } },
+    { tmdb_id: 11, kind: "tv", title: "Slow Horses", year: 2022, genres: ["Thriller", "Drama"], overview: "Espías británicos caídos en desgracia trabajan en el departamento de los descartados.", seasons: 4, providers: { flatrate: [P("Apple TV+")] } },
+    { tmdb_id: 12, kind: "movie", title: "Anatomía de una caída", year: 2023, genres: ["Drama", "Misterio"], overview: "Una escritora es juzgada por la muerte de su esposo.", runtime: 151, providers: { flatrate: [P("Mubi")] } },
+  ];
+  const ME = "demo-gueri", ANA = "demo-ana";
+  const KEY = "watchlist-demo-v1";
+  const seed = () => {
+    const now = Date.now(), mk = (t, status, ratings = [], d = 0) => ({ ...t, id: "i" + t.tmdb_id, list_id: "L1", poster: null, status, added_at: new Date(now - d * 864e5).toISOString(), ratings });
+    return { items: [
+      mk(CAT[0], "watching", [], 1), mk(CAT[2], "to_watch", [], 2), mk(CAT[4], "to_watch", [], 3), mk(CAT[1], "to_watch", [], 5),
+      mk(CAT[5], "watched", [{ user_id: ME, stars: 5, note: "" }, { user_id: ANA, stars: 4, note: "" }], 30),
+      mk(CAT[7], "watched", [{ user_id: ME, stars: 4, note: "" }, { user_id: ANA, stars: 5, note: "la amé" }], 40),
+      mk(CAT[8], "watched", [{ user_id: ANA, stars: 5, note: "" }], 50),
+    ] };
+  };
+  let db = JSON.parse(localStorage.getItem(KEY) || "null") || seed();
+  const save = () => localStorage.setItem(KEY, JSON.stringify(db));
+  const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms));
+  let listeners = [];
+  const changed = () => { save(); listeners.forEach((f) => f()); };
+  return {
+    async session() { return localStorage.getItem(KEY + "-in") ? ME : null; },
+    async sendCode() { await wait(); },
+    async verify() { await wait(); localStorage.setItem(KEY + "-in", "1"); },
+    async signOut() { localStorage.removeItem(KEY + "-in"); },
+    me: () => ME,
+    async profiles() { return [{ id: ME, name: db.myName || "Gueri" }, { id: ANA, name: "Ana Pao" }]; },
+    async setName(n) { db.myName = n; save(); },
+    async lists() { return [{ id: "L1", name: "Gueri y Ana Pao" }]; },
+    async createList(name) { return { id: "L1", name }; },
+    async join() { await wait(); return "L1"; },
+    async invite() { await wait(); return "A1B2C3D4"; },
+    async tvToken() { await wait(); return "demo0000000000000000000000000000000000000000000000"; },
+    async items() { await wait(120); return structuredClone(db.items).sort((a, b) => b.added_at.localeCompare(a.added_at)); },
+    async add(list_id, t, status = "to_watch") {
+      const it = { ...t, id: "i" + t.tmdb_id + "-" + Date.now(), list_id, status, added_at: new Date().toISOString(), ratings: [] };
+      db.items.push(it); changed(); return it;
+    },
+    async update(id, patch) { Object.assign(db.items.find((i) => i.id === id), patch); changed(); },
+    async remove(id) { db.items = db.items.filter((i) => i.id !== id); changed(); },
+    async rate(item_id, stars, note = "") { const it = db.items.find((i) => i.id === item_id); it.ratings = it.ratings.filter((r) => r.user_id !== ME).concat({ user_id: ME, stars, note }); changed(); },
+    async unrate(item_id) { const it = db.items.find((i) => i.id === item_id); it.ratings = it.ratings.filter((r) => r.user_id !== ME); changed(); },
+    async search(q) { await wait(); q = q.toLowerCase(); return CAT.filter((t) => t.title.toLowerCase().includes(q) || t.genres.join(" ").toLowerCase().includes(q)); },
+    async details(kind, id) { await wait(150); return structuredClone(CAT.find((t) => t.tmdb_id === id)); },
+    async recommend(list_id, a) {
+      await wait(1600);
+      const have = new Set(db.items.map((i) => i.tmdb_id));
+      return CAT.filter((t) => !have.has(t.tmdb_id) && (a.kind === "any" || !a.kind || t.kind === a.kind))
+        .slice(0, 4).map((t) => ({ ...t, why: "Ejemplo del modo demo: con Claude conectado, esto explica por qué les va a gustar según lo que han calificado." }));
+    },
+    live(list_id, cb) { listeners.push(cb); return () => (listeners = listeners.filter((f) => f !== cb)); },
+  };
+}
+
+/* =====================================================================
+   Estado y UI
+   ===================================================================== */
+const S = { tab: "list", sub: "all", list: null, items: [], people: new Map(), quiz: { kind: "any", who: "pareja", genres: [], mood: "", length: "", platforms: [], notes: "" }, picks: null, loadingPicks: false };
+let api;
+
+const meta = (t) => [t.year, t.kind === "tv" ? (t.seasons ? `${t.seasons} temporada${t.seasons > 1 ? "s" : ""}` : "Serie") : (t.runtime ? `${Math.floor(t.runtime / 60)} h ${t.runtime % 60} min` : "Película"), (t.genres || []).slice(0, 2).join(", ")].filter(Boolean).join(" · ");
+const poster = (t, chip = "") => `<div class="post">${t.poster ? `<img src="${esc(t.poster)}" alt="" loading="lazy">` : `<div class="ph">${esc(t.title)}</div>`}${chip}</div>`;
+const logos = (t, n = 3) => (t.providers?.flatrate || []).filter((p) => p.logo).slice(0, n).map((p) => `<img src="${esc(p.logo)}" alt="${esc(p.name)}">`).join("");
+const starsTxt = (n) => "★".repeat(n) + "☆".repeat(5 - n);
+const nameOf = (id) => S.people.get(id) || "Alguien";
+const avg = (it) => it.ratings?.length ? it.ratings.reduce((s, r) => s + r.stars, 0) / it.ratings.length : 0;
+
+function shell(title, body, extra = "") {
+  return `<header><h1>${title}</h1>${extra}<button class="hbtn" data-act="search" aria-label="Agregar">${ICON.plus}</button><button class="hbtn" data-act="settings" aria-label="Ajustes">${ICON.gear}</button></header>
+  <main>${DEMO ? '<div class="demo">Modo demo · datos de ejemplo en este teléfono</div>' : ""}${body}</main>
+  <nav>${[["list", "Por ver", ICON.list], ["seen", "Vistas", ICON.seen], ["disc", "Descubrir", ICON.disc]].map(([k, l, i]) => `<button data-tab="${k}" class="${S.tab === k ? "on" : ""}">${i}${l}</button>`).join("")}</nav>`;
+}
+
+function card(it) {
+  const chip = it.status === "watching" ? '<span class="chip w">Viendo</span>' : it.status === "watched" && it.ratings?.length ? `<span class="chip"><span class="stars">★</span> ${avg(it).toFixed(1)}</span>` : "";
+  const p = poster(it, chip + `<div class="logos">${logos(it)}</div>`);
+  const sub = it.status === "watched"
+    ? (it.ratings || []).map((r) => `${esc(nameOf(r.user_id).split(" ")[0])} <span class="stars">${"★".repeat(r.stars)}</span>`).join(" · ") || "Sin calificar"
+    : esc([it.year, it.providers?.flatrate?.[0]?.name || "Sin plataforma en MX"].filter(Boolean).join(" · "));
+  return `<button class="it" data-item="${esc(it.id)}">${p}<b>${esc(it.title)}</b><small>${sub}</small></button>`;
+}
+
+function render() {
+  const app = $("#app");
+  if (S.tab === "list") {
+    let L = S.items.filter((i) => i.status !== "watched");
+    if (S.sub === "movie" || S.sub === "tv") L = L.filter((i) => i.kind === S.sub);
+    L.sort((a, b) => (a.status === "watching" ? 0 : 1) - (b.status === "watching" ? 0 : 1));
+    app.innerHTML = shell("Por ver",
+      `<div class="seg">${[["all", "Todo"], ["movie", "Películas"], ["tv", "Series"]].map(([k, l]) => `<button data-sub="${k}" class="${S.sub === k ? "on" : ""}">${l}</button>`).join("")}</div>` +
+      (L.length ? `<div class="grid">${L.map(card).join("")}</div>` : `<div class="empty"><b>Nada por ver</b>Toca + para buscar algo, o pide ideas en Descubrir.</div>`));
+  } else if (S.tab === "seen") {
+    const L = S.items.filter((i) => i.status === "watched").sort((a, b) => (b.watched_at || b.added_at).localeCompare(a.watched_at || a.added_at));
+    app.innerHTML = shell("Vistas", L.length ? `<p class="dim" style="margin:0 0 14px">Califiquen lo que vean: las estrellas de cada uno afinan las recomendaciones.</p><div class="grid">${L.map(card).join("")}</div>` : `<div class="empty"><b>Todavía nada</b>Marca algo como visto, o agrega cosas que ya vieron para que las recomendaciones los conozcan.</div>`);
+  } else renderQuiz();
+}
+
+function renderQuiz() {
+  const q = S.quiz;
+  const opt = (field, val, label, icon) => `<button data-q="${field}" data-v="${esc(val)}" class="${q[field] === val ? "on" : ""}"><i>${icon}</i>${label}</button>`;
+  const multi = (field, arr) => `<div class="pills">${arr.map((v) => `<button class="pill ${q[field].includes(v) ? "on" : ""}" data-m="${field}" data-v="${esc(v)}">${esc(v)}</button>`).join("")}</div>`;
+  let res = "";
+  if (S.loadingPicks) res = `<div class="spin"></div><p class="dim" style="text-align:center">Pensando en qué les va a gustar…</p>`;
+  else if (S.picks) res = `<h2 style="margin-top:6px">Para ustedes</h2>` + (S.picks.length ? S.picks.map((t, i) => {
+    const inList = S.items.some((x) => x.tmdb_id === t.tmdb_id && x.kind === t.kind);
+    return `<div class="pick">${poster(t)}<div class="t"><b>${esc(t.title)}</b><span class="meta">${esc(meta(t))}</span><div class="why">${esc(t.why)}</div>
+      <div class="pl">${logos(t, 4)}</div><div class="row"><button class="btn ${inList ? "sec" : "acc"}" data-pick="${i}" ${inList ? "disabled" : ""}>${inList ? "✓ En la lista" : "+ Agregar"}</button><button class="btn sec" data-pickinfo="${i}" style="width:auto;padding:9px 14px">Ver</button></div></div></div>`;
+  }).join("") : `<div class="empty"><b>No encontré nada disponible</b>Prueba quitando el filtro de plataformas o cambiando el mood.</div>`) +
+    `<button class="btn sec" data-act="again" style="margin-top:8px">Otra ronda</button>`;
+  $("#app").innerHTML = shell("Descubrir", `<div class="quiz">
+    <div class="qstep"><h3>¿Qué quieren ver?</h3><div class="big">${opt("kind", "movie", "Película", "🎬")}${opt("kind", "tv", "Serie", "📺")}${opt("kind", "any", "Lo que sea", "🎲")}</div></div>
+    <div class="qstep"><h3>¿Quién la va a ver?</h3><div class="big">${opt("who", "pareja", "Los dos", "💑")}${opt("who", "solo", "Solo yo", "🙋")}${opt("who", "amigos", "Con amigos", "🍿")}</div></div>
+    <div class="qstep"><h3>¿Qué mood?</h3><div class="pills">${MOODS.map(([v, l]) => `<button class="pill ${q.mood === v ? "on" : ""}" data-q1="mood" data-v="${v}">${l}</button>`).join("")}</div></div>
+    <div class="qstep"><h3>Géneros <span class="dim" style="font-weight:400;font-size:14px">(opcional)</span></h3>${multi("genres", GENRES)}</div>
+    <div class="qstep"><h3>¿Cuánto tiempo tienen?</h3><div class="pills">${[["corta", "Menos de 1 h 45"], ["normal", "Lo normal"], ["maraton", "Para maratón"]].map(([v, l]) => `<button class="pill ${q.length === v ? "on" : ""}" data-q1="length" data-v="${v}">${l}</button>`).join("")}</div></div>
+    <div class="qstep"><h3>Solo en… <span class="dim" style="font-weight:400;font-size:14px">(vacío = cualquiera)</span></h3>${multi("platforms", PLATFORMS)}</div>
+    <div class="qstep"><h3>Algo más</h3><textarea id="qnotes" rows="2" placeholder="Ej. algo como Severance, nada de terror, en español…">${esc(q.notes)}</textarea></div>
+    <button class="btn acc" data-act="recommend" ${S.loadingPicks ? "disabled" : ""}>✨ Recomiéndennos algo</button>
+    <div id="picks" style="margin-top:22px">${res}</div></div>`);
+}
+
+/* ---------- hoja inferior ---------- */
+function openSheet(html, tall) { $("#sheet").classList.toggle("tall", !!tall); $("#sheet").innerHTML = `<div class="grab"><span></span><button class="x" data-act="close">✕</button></div><div class="sbody">${html}</div>`; $("#sheet").scrollTop = 0; $("#sheet").classList.add("on"); $("#veil").classList.add("on"); }
+function closeSheet() { $("#sheet").classList.remove("on"); $("#veil").classList.remove("on"); S.sheet = null; }
+
+function itemSheet(it) {
+  S.sheet = { type: "item", id: it.id };
+  const me = api.me(), mine = it.ratings?.find((r) => r.user_id === me), others = (it.ratings || []).filter((r) => r.user_id !== me);
+  const prov = it.providers?.flatrate || [];
+  openSheet(`<div class="hero">${poster(it)}<div><h2>${esc(it.title)}</h2><div class="meta">${esc(meta(it))}</div></div></div>
+    ${it.overview ? `<p class="ov">${esc(it.overview)}</p>` : ""}
+    <div class="seg">${[["to_watch", "Por ver"], ["watching", "Viendo"], ["watched", "Vista"]].map(([k, l]) => `<button data-status="${k}" class="${it.status === k ? "on" : ""}">${l}</button>`).join("")}</div>
+    <div class="sec-t">Dónde verlo en México</div>
+    <div class="prov">${prov.length ? prov.map((p) => `<a href="${esc(p.url || it.providers.link || "#")}" target="_blank" rel="noopener">${p.logo ? `<img src="${esc(p.logo)}" alt="">` : ""}<span>${esc(p.name)}</span><i>Abrir ›</i></a>`).join("") : `<p class="dim" style="margin:0">Hoy no está en ninguna plataforma de suscripción en México.${it.providers?.link ? ` <a href="${esc(it.providers.link)}" target="_blank" style="color:var(--txt)">Ver opciones de renta</a>` : ""}</p>`}</div>
+    <div class="sec-t">Calificaciones</div>
+    <div class="rate"><span class="who">Tú</span><div class="st">${[1, 2, 3, 4, 5].map((n) => `<button data-star="${n}" class="${mine && mine.stars >= n ? "on" : ""}">★</button>`).join("")}</div></div>
+    ${others.map((r) => `<div class="rate"><span class="who">${esc(nameOf(r.user_id).split(" ")[0])}</span><div class="st">${[1, 2, 3, 4, 5].map((n) => `<span class="${r.stars >= n ? "on" : ""}">★</span>`).join("")}</div>${r.note ? `<small class="dim">“${esc(r.note)}”</small>` : ""}</div>`).join("")}
+    <textarea id="note" rows="2" placeholder="Una nota para ti y para las recomendaciones (opcional)" style="margin-top:4px">${esc(mine?.note || "")}</textarea>
+    <button class="danger" data-act="delete">Quitar de la lista</button>`);
+}
+
+async function detailSheet(t, fromPick) {
+  S.sheet = { type: "detail" };
+  let d = t;
+  if (!t.providers) { openSheet('<div class="spin"></div>'); try { d = { ...await api.details(t.kind, t.tmdb_id), why: t.why }; } catch (e) { toast(e.message); closeSheet(); return; } }
+  const inList = S.items.find((x) => x.tmdb_id === d.tmdb_id && x.kind === d.kind);
+  S.sheet.title = d;
+  openSheet(`<div class="hero">${poster(d)}<div><h2>${esc(d.title)}</h2><div class="meta">${esc(meta(d))}</div></div></div>
+    ${d.why ? `<p class="ov" style="color:#fff">✨ ${esc(d.why)}</p>` : ""}${d.overview ? `<p class="ov">${esc(d.overview)}</p>` : ""}
+    <div class="sec-t">Dónde verlo en México</div>
+    <div class="prov">${(d.providers?.flatrate || []).map((p) => `<a href="${esc(p.url || "#")}" target="_blank" rel="noopener">${p.logo ? `<img src="${esc(p.logo)}" alt="">` : ""}<span>${esc(p.name)}</span><i>Abrir ›</i></a>`).join("") || '<p class="dim" style="margin:0">No está en plataformas de suscripción en México.</p>'}</div>
+    <div style="height:18px"></div>
+    ${inList ? `<button class="btn sec" data-item="${esc(inList.id)}">Ya está en la lista · ver</button>` :
+      `<div class="row"><button class="btn acc" data-addnow="to_watch">+ Por ver</button><button class="btn sec" data-addnow="watched">Ya la vimos</button></div>`}`);
+}
+
+function searchSheet() {
+  S.sheet = { type: "search" };
+  openSheet(`<h2>Agregar</h2><input id="q" type="search" placeholder="Película o serie" autocomplete="off" enterkeyhint="search"><div id="results" style="margin-top:6px"></div>`, true);
+  setTimeout(() => $("#q")?.focus(), 300);
+}
+async function doSearch(q) {
+  const box = $("#results"); if (!box) return;
+  if (q.trim().length < 2) { box.innerHTML = ""; return; }
+  const my = ++doSearch.n;
+  try {
+    const R = await api.search(q);
+    if (my !== doSearch.n) return;
+    S.results = R;
+    box.innerHTML = R.length ? R.map((t, i) => {
+      const inList = S.items.some((x) => x.tmdb_id === t.tmdb_id && x.kind === t.kind);
+      return `<div class="res"><button style="display:contents" data-res="${i}">${poster(t)}<div class="t"><b>${esc(t.title)}</b><small>${esc([t.year, t.kind === "tv" ? "Serie" : "Película"].filter(Boolean).join(" · "))} · ${esc(t.overview || "")}</small></div></button><button class="add ${inList ? "in" : ""}" data-quick="${i}">${inList ? "✓" : "+"}</button></div>`;
+    }).join("") : '<p class="dim">Sin resultados</p>';
+  } catch (e) { box.innerHTML = `<p class="dim">${esc(e.message)}</p>`; }
+}
+doSearch.n = 0;
+
+async function addTitle(t, status = "to_watch") {
+  try {
+    const d = t.providers ? t : await api.details(t.kind, t.tmdb_id);
+    await api.add(S.list.id, d, status);
+    toast(status === "watched" ? `${d.title} → Vistas. Califícala ⭐` : `Agregaste ${d.title}`);
+    await reload();
+    return true;
+  } catch (e) { toast(/duplicate|unique/i.test(e.message) ? "Ya estaba en la lista" : e.message); return false; }
+}
+
+function settingsSheet() {
+  S.sheet = { type: "settings" };
+  const me = api.me();
+  const others = [...S.people].filter(([id]) => id !== me).map(([, n]) => n);
+  openSheet(`<h2>Ajustes</h2>
+    <div class="sec-t">Tu nombre</div><div class="row"><input id="myname" value="${esc(S.people.get(me) || "")}"><button class="btn sec" style="width:auto;padding:0 18px" data-act="savename">Guardar</button></div>
+    <div class="sec-t">Lista · ${esc(S.list.name)}</div>
+    <div class="list"><div><span>Con</span><i>${esc(others.join(", ") || "Solo tú, por ahora")}</i></div>
+      <button data-act="invite"><span>Invitar a alguien</span><i>Crear código ›</i></button>
+      <button data-act="tv"><span>Conectar con la tele</span><i>›</i></button></div>
+    <div id="out"></div>
+    <div class="sec-t">Agregar a la pantalla de inicio</div><p class="dim" style="margin:0">En Safari: compartir <b>⎋</b> → “Agregar a inicio”. Se abre como app.</p>
+    <button class="danger" data-act="signout">Cerrar sesión</button>`);
+}
+
+/* ---------- datos ---------- */
+async function reload() {
+  const [items, people] = await Promise.all([api.items(S.list.id), api.profiles()]);
+  S.items = items; S.people = new Map(people.map((p) => [p.id, p.name]));
+  if (!S.sheet || S.sheet.type !== "item") render();
+  else { render(); const it = S.items.find((i) => i.id === S.sheet.id); if (it) { const y = $("#sheet").scrollTop; itemSheet(it); $("#sheet").scrollTop = y; } }
+}
+
+/* ---------- login y lista ---------- */
+function loginView(step = "email", email = "") {
+  $("#app").innerHTML = `<div class="login"><img class="logo" src="icon.svg" alt="">
+    <h1>Para ver</h1>
+    ${DEMO ? '<div class="demo">Modo demo · escribe cualquier correo y cualquier código</div>' : ""}
+    ${step === "email" ? `<p>Su lista compartida de películas y series, con dónde verlas y recomendaciones.</p>
+      <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="tu@correo.com" value="${esc(email)}">
+      <button class="btn" id="go">Mandarme un código</button>` :
+      `<p>Te mandamos un código a <b style="color:var(--txt)">${esc(email)}</b>. Escríbelo aquí.</p>
+      <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456" style="font-size:24px;letter-spacing:.3em;text-align:center">
+      <button class="btn" id="go">Entrar</button><button class="btn sec" id="back">Usar otro correo</button>`}
+  </div>`;
+  const go = $("#go");
+  go.onclick = async () => {
+    go.disabled = true;
+    try {
+      if (step === "email") { const e = $("#email").value.trim(); if (!/.+@.+\..+/.test(e)) throw new Error("Escribe un correo válido"); await api.sendCode(e); loginView("code", e); }
+      else { await api.verify(email, $("#code").value.trim()); await start(); }
+    } catch (e) { toast(e.message); go.disabled = false; }
+  };
+  if ($("#back")) $("#back").onclick = () => loginView("email", email);
+  const inp = $("#email") || $("#code"); inp.onkeydown = (e) => { if (e.key === "Enter") go.click(); };
+}
+
+function chooseListView() {
+  $("#app").innerHTML = `<div class="login"><h1>Su lista</h1><p>Crea la lista y luego invita a Ana Pao desde Ajustes, o únete con el código que te mandaron.</p>
+    <input id="lname" value="Gueri y Ana Pao"><button class="btn" id="create">Crear lista</button>
+    <div class="dim" style="text-align:center">o</div>
+    <input id="jcode" placeholder="Código de invitación" autocapitalize="characters" style="text-transform:uppercase;text-align:center;letter-spacing:.15em"><button class="btn sec" id="join">Unirme</button></div>`;
+  $("#create").onclick = async () => { try { await api.createList($("#lname").value.trim() || "Para ver"); await start(); } catch (e) { toast(e.message); } };
+  $("#join").onclick = async () => { try { await api.join($("#jcode").value); await start(); } catch (e) { toast(e.message); } };
+}
+
+let unlive = null;
+async function start() {
+  if (!(await api.session())) return loginView();
+  const lists = await api.lists();
+  if (!lists.length) return chooseListView();
+  S.list = lists[0];
+  await reload();
+  if (unlive) unlive();
+  let t; unlive = api.live(S.list.id, () => { clearTimeout(t); t = setTimeout(reload, 300); });
+}
+
+/* ---------- eventos ---------- */
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("button,[data-act]"); if (!b) return;
+  const d = b.dataset;
+  if (d.tab) { S.tab = d.tab; render(); scrollTo(0, 0); return; }
+  if (d.sub) { S.sub = d.sub; render(); return; }
+  if (d.item) { const it = S.items.find((i) => i.id === d.item); if (it) itemSheet(it); return; }
+  if (d.q) { S.quiz[d.q] = d.v; renderQuiz(); return; }
+  if (d.q1) { S.quiz[d.q1] = S.quiz[d.q1] === d.v ? "" : d.v; renderQuiz(); return; }
+  if (d.m) { const a = S.quiz[d.m], i = a.indexOf(d.v); i < 0 ? a.push(d.v) : a.splice(i, 1); b.classList.toggle("on"); return; }
+  if (d.pick) { b.disabled = true; if (await addTitle(S.picks[+d.pick])) renderQuiz(); else b.disabled = false; return; }
+  if (d.pickinfo) { detailSheet(S.picks[+d.pickinfo], true); return; }
+  if (d.res) { detailSheet(S.results[+d.res]); return; }
+  if (d.quick) { if (b.classList.contains("in")) return; b.textContent = "…"; if (await addTitle(S.results[+d.quick])) { b.textContent = "✓"; b.classList.add("in"); } else b.textContent = "+"; return; }
+  if (d.addnow) { b.disabled = true; const t = S.sheet.title; if (await addTitle(t, d.addnow)) { const it = S.items.find((x) => x.tmdb_id === t.tmdb_id && x.kind === t.kind); if (d.addnow === "watched" && it) itemSheet(it); else closeSheet(); } else b.disabled = false; return; }
+  if (d.status) {
+    const it = S.items.find((i) => i.id === S.sheet.id);
+    const patch = { status: d.status, watched_at: d.status === "watched" ? new Date().toISOString() : null };
+    try { await api.update(it.id, patch); Object.assign(it, patch); itemSheet(it); render(); if (d.status === "watched") toast("¿Qué tal? Califícala ⭐"); } catch (er) { toast(er.message); }
+    return;
+  }
+  if (d.star) {
+    const it = S.items.find((i) => i.id === S.sheet.id), n = +d.star, mine = it.ratings?.find((r) => r.user_id === api.me());
+    try {
+      if (mine && mine.stars === n) await api.unrate(it.id); else await api.rate(it.id, n, $("#note")?.value.trim() || "");
+      if (it.status !== "watched") await api.update(it.id, { status: "watched", watched_at: new Date().toISOString() });
+      await reload();
+    } catch (er) { toast(er.message); }
+    return;
+  }
+  switch (d.act) {
+    case "close": closeSheet(); break;
+    case "search": searchSheet(); break;
+    case "settings": settingsSheet(); break;
+    case "delete": {
+      const it = S.items.find((i) => i.id === S.sheet.id);
+      if (confirm(`¿Quitar “${it.title}” de la lista?`)) { try { await api.remove(it.id); closeSheet(); await reload(); toast("Quitado"); } catch (er) { toast(er.message); } }
+      break;
+    }
+    case "recommend": {
+      S.quiz.notes = $("#qnotes")?.value.trim() || "";
+      S.loadingPicks = true; S.picks = null; renderQuiz(); $("#picks").scrollIntoView({ behavior: "smooth" });
+      try { S.picks = await api.recommend(S.list.id, S.quiz); } catch (er) { toast(er.message); S.picks = null; }
+      S.loadingPicks = false; renderQuiz(); $("#picks")?.scrollIntoView({ behavior: "smooth" });
+      break;
+    }
+    case "again": S.picks = null; renderQuiz(); scrollTo({ top: 0, behavior: "smooth" }); break;
+    case "savename": try { await api.setName($("#myname").value.trim()); await reload(); toast("Listo"); } catch (er) { toast(er.message); } break;
+    case "invite": try { const c = await api.invite(S.list.id); $("#out").innerHTML = `<div class="sec-t">Código para Ana Pao</div><div class="code">${esc(c)}</div><p class="dim" style="margin:0">Que abra esta misma página, entre con su correo y escriba el código. Sirve una sola vez.</p>`; } catch (er) { toast(er.message); } break;
+    case "tv": try { const t = await api.tvToken(S.list.id); $("#out").innerHTML = `<div class="sec-t">Token de la tele</div><div class="code sm">${esc(t)}</div><p class="dim" style="margin:0">Mándamelo (a Claude) y lo paso a la tele por adb, igual que el calendario. Solo permite leer esta lista; se puede revocar.</p>`; } catch (er) { toast(er.message); } break;
+    case "signout": await api.signOut(); closeSheet(); loginView(); break;
+  }
+});
+$("#veil").onclick = closeSheet;
+document.addEventListener("input", (e) => { if (e.target.id === "q") { clearTimeout(doSearch.t); doSearch.t = setTimeout(() => doSearch(e.target.value), 280); } });
+document.addEventListener("change", async (e) => {
+  if (e.target.id === "note" && S.sheet?.type === "item") {
+    const it = S.items.find((i) => i.id === S.sheet.id), mine = it.ratings?.find((r) => r.user_id === api.me());
+    if (mine) { try { await api.rate(it.id, mine.stars, e.target.value.trim()); toast("Nota guardada"); } catch (er) { toast(er.message); } }
+    else toast("Pon estrellas primero y la nota se guarda con ellas");
+  }
+});
+
+api = DEMO ? demoApi() : await realApi();
+start().catch((e) => { $("#app").innerHTML = `<div class="login"><h1>Ups</h1><p>${esc(e.message)}</p><button class="btn" onclick="location.reload()">Reintentar</button></div>`; });
+</script>
+</body>
+</html>

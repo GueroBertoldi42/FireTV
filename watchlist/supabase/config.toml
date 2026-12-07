@@ -1,0 +1,16 @@
+# Solo lo que difiere de los valores por defecto de Supabase.
+project_id = "watchlist"
+
+[auth.email]
+enable_signup = true
+otp_length = 6
+
+# La tele usa su propio token (x-tv-token), no una sesión de Supabase.
+[functions.tv]
+verify_jwt = false
+
+[functions.tmdb]
+verify_jwt = true
+
+[functions.recommend]
+verify_jwt = true

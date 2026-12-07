@@ -48,3 +48,8 @@ Teclas: `home back up down left right ok menu play pause playpause next prev rew
   - `launcher-undo.sh`: accesibilidad y desinstalación de LTv, Home on Fire e Inicio
 - Quitar solo el DNS: `adb shell settings put global private_dns_mode off`
 - Apagar solo la redirección del Home: mantener ☰, apagar "Replace Home button".
+
+## Ajustes, instalar y desinstalar (1.2.1)
+- Inicio solo puede abrir Red, Aplicaciones, Controles y Mi Fire TV. Pantalla y sonidos, Preferencias, Accesibilidad y Mi cuenta piden un permiso que solo tienen las apps de Amazon (com.amazon.tv.permission.LAUNCHER_SETTINGS).
+- Para todos los ajustes: presiona ⌂ dos veces (o mantenlo) → inicio de Amazon → ⚙. Luego ⌂ una vez y vuelves a Inicio.
+- ☰ sobre una app → Desinstalar (abre el diálogo del sistema, tú confirmas). ☰ → Instalar apps abre el Appstore; las apps nuevas aparecen solas en Todas las apps.

@@ -1,0 +1,116 @@
+// TMDB (themoviedb.org): búsqueda, ficha y "dónde verlo en México".
+// La llave vive como secreto de Supabase (TMDB_TOKEN = "API Read Access Token"), nunca en el teléfono.
+
+const API = "https://api.themoviedb.org/3";
+const IMG = "https://image.tmdb.org/t/p/";
+export const REGION = "MX";
+
+export type Kind = "movie" | "tv";
+export interface Provider { id: number; name: string; logo: string | null; url: string | null }
+export interface Title {
+  tmdb_id: number;
+  kind: Kind;
+  title: string;
+  original_title: string;
+  year: number | null;
+  poster: string | null;
+  backdrop: string | null;
+  genres: string[];
+  overview: string;
+  runtime: number | null;      // minutos (película) o duración típica de episodio (serie)
+  seasons: number | null;
+  vote: number | null;
+  providers: { link: string | null; flatrate: Provider[] };
+}
+
+async function tmdb(path: string, params: Record<string, string> = {}) {
+  const token = Deno.env.get("TMDB_TOKEN");
+  if (!token) throw new Error("Falta el secreto TMDB_TOKEN");
+  const url = new URL(API + path);
+  url.searchParams.set("language", "es-MX");
+  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+  const r = await fetch(url, { headers: { Authorization: `Bearer ${token}`, accept: "application/json" } });
+  if (!r.ok) throw new Error(`TMDB ${r.status}`);
+  return await r.json();
+}
+
+// Página de búsqueda de cada plataforma (en iPhone abre la app si está instalada).
+const SEARCH: Record<number, (q: string) => string> = {
+  8: (q) => `https://www.netflix.com/search?q=${q}`,
+  337: (q) => `https://www.disneyplus.com/search?q=${q}`,
+  119: (q) => `https://www.primevideo.com/search/ref=atv_nb_sug?phrase=${q}`,
+  9: (q) => `https://www.primevideo.com/search/ref=atv_nb_sug?phrase=${q}`,
+  1899: (q) => `https://play.max.com/search?q=${q}`,
+  384: (q) => `https://play.max.com/search?q=${q}`,
+  350: (q) => `https://tv.apple.com/search?term=${q}`,
+  531: (q) => `https://www.paramountplus.com/search/?q=${q}`,
+};
+
+function providers(wp: any, title: string) {
+  const mx = wp?.results?.[REGION];
+  const q = encodeURIComponent(title);
+  const flatrate: Provider[] = (mx?.flatrate ?? []).map((p: any) => ({
+    id: p.provider_id,
+    name: p.provider_name,
+    logo: p.logo_path ? IMG + "w92" + p.logo_path : null,
+    url: SEARCH[p.provider_id]?.(q) ?? mx?.link ?? null,
+  }));
+  return { link: mx?.link ?? null, flatrate };
+}
+
+function year(d?: string) { return d && d.length >= 4 ? Number(d.slice(0, 4)) : null; }
+
+export async function search(q: string) {
+  const j = await tmdb("/search/multi", { query: q, region: REGION, include_adult: "false" });
+  return (j.results ?? [])
+    .filter((r: any) => r.media_type === "movie" || r.media_type === "tv")
+    .slice(0, 12)
+    .map((r: any) => ({
+      tmdb_id: r.id,
+      kind: r.media_type as Kind,
+      title: r.title ?? r.name,
+      year: year(r.release_date ?? r.first_air_date),
+      poster: r.poster_path ? IMG + "w342" + r.poster_path : null,
+      overview: r.overview ?? "",
+    }));
+}
+
+export async function details(kind: Kind, id: number): Promise<Title> {
+  const j = await tmdb(`/${kind}/${id}`, { append_to_response: "watch/providers" });
+  const title = j.title ?? j.name;
+  return {
+    tmdb_id: j.id,
+    kind,
+    title,
+    original_title: j.original_title ?? j.original_name ?? title,
+    year: year(j.release_date ?? j.first_air_date),
+    poster: j.poster_path ? IMG + "w342" + j.poster_path : null,
+    backdrop: j.backdrop_path ? IMG + "w780" + j.backdrop_path : null,
+    genres: (j.genres ?? []).map((g: any) => g.name),
+    overview: j.overview ?? "",
+    runtime: kind === "movie" ? j.runtime ?? null : (j.episode_run_time?.[0] ?? null),
+    seasons: kind === "tv" ? j.number_of_seasons ?? null : null,
+    vote: j.vote_average ?? null,
+    providers: providers(j["watch/providers"], title),
+  };
+}
+
+/** Busca un título recomendado por nombre y año; devuelve la ficha completa o null. */
+export async function resolve(name: string, kind: Kind, yr: number | null): Promise<Title | null> {
+  const params: Record<string, string> = { query: name, include_adult: "false" };
+  if (yr) params[kind === "movie" ? "year" : "first_air_date_year"] = String(yr);
+  let j = await tmdb(`/search/${kind}`, params);
+  if (!j.results?.length && yr) j = await tmdb(`/search/${kind}`, { query: name, include_adult: "false" });
+  const hit = j.results?.[0];
+  return hit ? await details(kind, hit.id) : null;
+}
+
+export const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-tv-token",
+  "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
+};
+
+export function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+}
