@@ -64,7 +64,7 @@ public class MainActivity extends Activity {
     /** Inicios (volver a ellos no es "volver a lo que veías"). */
     static final Set<String> HOMES = new HashSet<>(Arrays.asList("com.amazon.tv.launcher", "io.github.toolicious.homeonfire", "com.leanbitlab.ltvL"));
     /** Pantallas de paso: salvapantallas, ambiente, Alexa, perfiles, ajustes. */
-    static final Set<String> PASSING = new HashSet<>(Arrays.asList("com.amazon.ftv.screensaver", "com.amazon.tv.ftvambient", "com.amazon.vizzini",
+    static final Set<String> PASSING = new HashSet<>(Arrays.asList("com.amazon.ftv.screensaver", "com.amazon.tv.ftvambient", "com.amazon.vizzini", "com.android.packageinstaller",
             "com.android.systemui", "com.amazon.ftv.profilepicker", "android", "com.amazon.tv.settings.v2", "com.android.settings"));
     private long wakeSignal;
     private final BroadcastReceiver wakeRx = new BroadcastReceiver() {
@@ -351,6 +351,18 @@ public class MainActivity extends Activity {
                 android.content.ComponentName cn = android.content.ComponentName.unflattenFromString(flat);
                 if (cn == null) return false;
                 startActivity(new Intent(Intent.ACTION_MAIN).setComponent(cn).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        /** Abre el diálogo del sistema "¿Desinstalar esta app?" (el usuario confirma ahí). */
+        @JavascriptInterface
+        public boolean uninstall(String pkg) {
+            try {
+                if (pkg == null || pkg.equals(getPackageName())) return false;
+                startActivity(new Intent(Intent.ACTION_DELETE, android.net.Uri.parse("package:" + pkg)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                 return true;
             } catch (Exception e) {
                 return false;

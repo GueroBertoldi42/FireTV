@@ -176,6 +176,8 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 .stage.nightmode .night{opacity:1}
 .stage.nightmode .glow{opacity:.12}
 .foot{margin-top:40px;font-size:15px;color:rgba(255,255,255,.5);display:flex;justify-content:space-between;gap:30px}
+.steps{display:flex;flex-direction:column;gap:14px;margin:22px 0 6px}.steps div{display:flex;align-items:center;gap:16px;font-size:24px}.steps b{flex:none;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.16);display:grid;place-items:center;font-size:20px}
+kbd{font:inherit;padding:1px 10px;border-radius:8px;background:rgba(255,255,255,.18)}
 </style>
 </head>
 <body>
@@ -467,13 +469,9 @@ var renderCW=function(){
 var SVG=function(d){return '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+d+"</svg>"};
 var SETTINGS_ITEMS=[
  ["Red","com.amazon.tv.settings.v2/.tv.network.NetworkActivity",SVG('<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/>')],
- ["Pantalla y sonidos","com.amazon.tv.settings.v2/.tv.display_sounds.DisplayAndSoundsActivity",SVG('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/>')],
  ["Aplicaciones","com.amazon.tv.settings.v2/.tv.applications.ApplicationsActivity",SVG('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>')],
  ["Controles y Bluetooth","com.amazon.tv.settings.v2/.tv.controllers_bluetooth_devices.ControllersAndBluetoothActivity",SVG('<rect x="7" y="2" width="10" height="20" rx="5"/><circle cx="12" cy="8" r="2"/>')],
- ["Mi Fire TV","com.amazon.tv.settings.v2/.tv.device.DeviceActivity",SVG('<rect x="2" y="9" width="20" height="6" rx="2"/><circle cx="6" cy="12" r=".8"/>')],
- ["Preferencias","com.amazon.tv.settings.v2/.tv.preferences.PreferencesActivity",SVG('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>')],
- ["Accesibilidad","com.amazon.tv.settings.v2/.tv.accessibility.AccessibilityActivity",SVG('<circle cx="12" cy="4.5" r="1.8"/><path d="M5 8l7 1.5L19 8M12 9.5V15l-3 6M12 15l3 6"/>')],
- ["Mi cuenta","com.amazon.tv.settings.v2/.tv.my_account.MyAccountActivity",SVG('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>')]
+ ["Mi Fire TV","com.amazon.tv.settings.v2/.tv.device.DeviceActivity",SVG('<rect x="2" y="9" width="20" height="6" rx="2"/><circle cx="6" cy="12" r=".8"/>')]
 ];
 var modal=null;
 var openModal=function(m){if(modal&&modal.onClose&&modal!==m)modal.onClose();modal=m;m.cols=m.cols||2;$("mbox").innerHTML=m.html;$("modal").classList.add("show");m.idx=m.idx||0;paintModal()};
@@ -491,11 +489,16 @@ var modalKey=function(k){
 };
 var openSettingsMenu=function(){
   var items=SETTINGS_ITEMS.map(function(x){return {run:function(){if(TV&&!TV.openComponent(x[1]))toast("No se pudo abrir "+x[0])}}});
-  items.push({run:function(){if(TV&&!TV.openSettings())toast("No se pudo abrir Ajustes")}});
-  openModal({items:items,html:'<h3>Ajustes</h3><p class="msub">Abre directo la sección del Fire TV que necesitas</p><div class="mlist">'+
+  items.push({run:openMoreSettings});
+  openModal({items:items,html:'<h3>Ajustes</h3><p class="msub">Las secciones que el Fire TV deja abrir desde otra app</p><div class="mlist">'+
     SETTINGS_ITEMS.map(function(x){return '<div class="mi">'+x[2]+"<span>"+esc(x[0])+"</span></div>"}).join("")+
-    '<div class="mi">'+SVG('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>')+"<span>Todos los ajustes</span></div></div>"+
+    '<div class="mi">'+SVG('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>')+"<span>Más ajustes…</span></div></div>"+
     '<p class="mhint">Flechas para elegir · OK para abrir · Atrás para cerrar</p>'});
+};
+var openMoreSettings=function(){
+  openModal({html:'<h3>Más ajustes</h3><p class="msub">Pantalla y sonidos, Preferencias, Accesibilidad, Mi cuenta y el resto solo abren desde el inicio de Amazon: el Fire TV los bloquea para cualquier otra app.</p>'+
+    '<div class="steps"><div><b>1</b>Presiona <kbd>⌂</kbd> dos veces seguidas, o mantenlo presionado</div><div><b>2</b>Quedas en el inicio de Amazon → entra a <kbd>⚙</kbd> Configuración</div><div><b>3</b>Al terminar, presiona <kbd>⌂</kbd> una vez y regresas a Inicio</div></div>'+
+    '<p class="mhint">OK o Atrás para cerrar</p>'});
 };
 /* ---------- pronóstico (OK en el clima) ---------- */
 var openWeather=function(){
@@ -529,7 +532,9 @@ var openOptions=function(){
   var t=cur&&cur.classList.contains("tile")&&cur.dataset.p!==SETTINGS.pkg?cur:null,hidden=store.get("hidden",HIDDEN_DEFAULT),L=[];
   if(t){var tp=t.dataset.p,tn=t.dataset.n;
     L.push({ic:SVG('<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>'),t:"Mover "+tn,run:function(){setFocus(t);setMoving(true)}});
-    L.push({ic:SVG('<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6C3.8 8.4 2 12 2 12s4 7 10 7a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/>'),t:"Ocultar "+tn,run:function(){hideApp(tp,tn)}})}
+    L.push({ic:SVG('<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6C3.8 8.4 2 12 2 12s4 7 10 7a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/>'),t:"Ocultar "+tn,run:function(){hideApp(tp,tn)}});
+    if(TV&&TV.uninstall)L.push({ic:SVG('<path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3"/>'),t:"Desinstalar "+tn,run:function(){if(!TV.uninstall(tp))toast("No se pudo desinstalar "+tn)}})}
+  L.push({ic:SVG('<path d="M12 3v12M7 10l5 5 5-5M4 19h16"/>'),t:"Instalar apps (Appstore)",run:function(){if(TV&&!TV.launch("com.amazon.venezia"))toast("No se pudo abrir el Appstore")}});
   L.push({ic:SVG('<path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>'),t:"Ciudad del clima",v:placeName(),run:openCity});
   if(hidden.length)L.push({ic:SVG('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),t:"Apps ocultas",v:String(hidden.length),run:openHidden});
   var nl=function(){return nightMode()==="off"?"Apagado":"23 – 6 h"};
