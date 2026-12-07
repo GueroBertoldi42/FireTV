@@ -16,6 +16,8 @@ ask() { # nombre, descripción
   security add-generic-password -U -s $SVC -a "$1" -w "$v" && print "  ✓ $1 guardada en el Llavero"
 }
 get() { security find-generic-password -s $SVC -a "$1" -w 2>/dev/null; }
+# CLI de Supabase: la instalada si existe; si no, la oficial vía npm (npx la descarga la primera vez).
+sb() { if command -v supabase >/dev/null; then supabase "$@"; else npx -y supabase@latest "$@"; fi; }
 
 case "$1" in
   keys)
@@ -23,16 +25,16 @@ case "$1" in
     ask ANTHROPIC_API_KEY "Anthropic · API key (empieza con sk-ant-)"
     ;;
   deploy)
-    command -v supabase >/dev/null || { print "Falta la CLI: brew install supabase/tap/supabase"; exit 1; }
+    command -v supabase >/dev/null || command -v npx >/dev/null || { print "Falta Node.js (https://nodejs.org) o la CLI de Supabase"; exit 1; }
     [[ -n "$(get TMDB_TOKEN)" && -n "$(get ANTHROPIC_API_KEY)" ]] || { print "Primero: ./setup.sh keys"; exit 1; }
     print -n "Project ref de Supabase (Settings → General, p. ej. abcd1234efgh): "; read -r REF
-    supabase login                       # abre el navegador; tú inicias sesión
-    supabase link --project-ref "$REF"   # te pide la contraseña de la base (la escribes tú)
-    supabase db push
-    supabase secrets set --project-ref "$REF" TMDB_TOKEN="$(get TMDB_TOKEN)" ANTHROPIC_API_KEY="$(get ANTHROPIC_API_KEY)"
-    supabase functions deploy tmdb --project-ref "$REF"
-    supabase functions deploy recommend --project-ref "$REF"
-    supabase functions deploy tv --project-ref "$REF" --no-verify-jwt
+    sb login                       # abre el navegador; tú inicias sesión
+    sb link --project-ref "$REF"   # te pide la contraseña de la base (la escribes tú)
+    sb db push
+    sb secrets set --project-ref "$REF" TMDB_TOKEN="$(get TMDB_TOKEN)" ANTHROPIC_API_KEY="$(get ANTHROPIC_API_KEY)"
+    sb functions deploy tmdb --project-ref "$REF"
+    sb functions deploy recommend --project-ref "$REF"
+    sb functions deploy tv --project-ref "$REF" --no-verify-jwt
     print "\n✓ Listo. Ahora pon la URL y la anon key en docs/watchlist/config.js (Settings → API)."
     ;;
   undo)

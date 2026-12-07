@@ -26,19 +26,13 @@ Sin `config.js` configurado, la webapp corre en **modo demo**, con datos de ejem
 Primero guarda las llaves en el Llavero de macOS. Las escribes tú y nunca se muestran ni se guardan en archivos:
 
 ```bash
-./setup.sh keys
+"/Users/guero/TV OS/FireTV/watchlist/setup.sh" keys
 ```
 
-Después instala la CLI de Supabase:
+Después despliega. Si no tienes la CLI de Supabase, el script la descarga sola con `npx` (la oficial de npm):
 
 ```bash
-brew install supabase/tap/supabase
-```
-
-Y despliega:
-
-```bash
-./setup.sh deploy
+"/Users/guero/TV OS/FireTV/watchlist/setup.sh" deploy
 ```
 
 - `deploy` abre el navegador para que inicies sesión en Supabase y te pide la contraseña de la base; ambas cosas las haces tú.
@@ -54,7 +48,7 @@ Y despliega:
 
 ## Deshacer
 
-- `./setup.sh undo` borra las llaves del Llavero.
+- `setup.sh undo` borra las llaves del Llavero.
 - El proyecto de Supabase se borra desde su web (Settings → General → Delete project).
 - Si vacías `config.js`, la webapp vuelve al modo demo.
 - Para revocar la tele, borra su fila en la tabla `tv_tokens`.
