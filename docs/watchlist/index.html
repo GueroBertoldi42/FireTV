@@ -452,8 +452,8 @@ function loginView(step = "email", email = "") {
     ${DEMO ? '<div class="demo">Modo demo · escribe cualquier correo y cualquier código</div>' : ""}
     ${step === "email" ? `<p>Su lista compartida de películas y series, con dónde verlas y recomendaciones.</p>
       <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="tu@correo.com" value="${esc(email)}">
-      <button class="btn" id="go">Mandarme el acceso</button>` :
-      `<p>Te mandamos un correo a <b style="color:var(--txt)">${esc(email)}</b>.</p>
+      <button class="btn" id="go">Mandarme el acceso</button><button class="btn sec" id="have">Ya tengo un link</button>` :
+      `<p>${email ? `Te mandamos un correo a <b style="color:var(--txt)">${esc(email)}</b>.` : "Pega el link del correo de acceso."}</p>
       <p>Si lo abres en este mismo teléfono, toca <b style="color:var(--txt)">Sign in</b> y listo. Si usas la app de la pantalla de inicio: mantén presionado <b style="color:var(--txt)">Sign in</b> en el correo → <i>Copiar link</i> → pégalo aquí.</p>
       <input id="code" autocomplete="one-time-code" autocapitalize="off" autocorrect="off" placeholder="Pega el link o escribe el código" style="text-align:center">
       <button class="btn" id="go">Entrar</button><button class="btn sec" id="back">Usar otro correo</button>`}
@@ -467,6 +467,7 @@ function loginView(step = "email", email = "") {
     } catch (e) { toast(e.message); go.disabled = false; }
   };
   if ($("#back")) $("#back").onclick = () => loginView("email", email);
+  if ($("#have")) $("#have").onclick = () => loginView("code", $("#email").value.trim());
   const inp = $("#email") || $("#code"); inp.onkeydown = (e) => { if (e.key === "Enter") go.click(); };
 }
 
