@@ -39,6 +39,14 @@ Usa su historial: las estrellas de cada uno dicen qué les gusta y qué no; si s
 Nunca recomiendes algo que ya está en su lista. Prefiere variedad (no todo del mismo director ni de la misma saga) y mezcla títulos conocidos con joyas menos obvias.
 Da 10 opciones ordenadas de mejor a peor ajuste. "why" es para ellos: concreto, sin spoilers, mencionando algo de su historial cuando ayude.`;
 
+// Proyectos nuevos traen "sb_publishable_…" en SUPABASE_PUBLISHABLE_KEYS; los anteriores, SUPABASE_ANON_KEY.
+function publicKey() {
+  const anon = Deno.env.get("SUPABASE_ANON_KEY");
+  if (anon) return anon;
+  const k = JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "{}");
+  return (k.default ?? Object.values(k)[0]) as string;
+}
+
 type Answers = {
   kind?: "movie" | "tv" | "any";
   who?: "solo" | "pareja" | "amigos";
@@ -70,7 +78,7 @@ Deno.serve(async (req) => {
     if (!list_id) return json({ error: "Falta list_id" }, 400);
 
     // Cliente con el JWT del usuario: solo ve lo que RLS le permite.
-    const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+    const db = createClient(Deno.env.get("SUPABASE_URL")!, publicKey(), {
       global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
     });
     const [{ data: items, error }, { data: people }] = await Promise.all([

@@ -16,6 +16,12 @@ const APPS: Record<number, string> = {
   457: "com.univision.prendetv",
 };
 
+// Proyectos nuevos traen llaves "sb_secret_…" en SUPABASE_SECRET_KEYS; los anteriores, SUPABASE_SERVICE_ROLE_KEY.
+function serviceKey() {
+  try { const k = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}"); const v = k.default ?? Object.values(k)[0]; if (v) return v as string; } catch { /* sigue */ }
+  return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+}
+
 async function sha256(t: string) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -25,8 +31,9 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const token = req.headers.get("x-tv-token") ?? "";
   if (token.length < 32) return json({ error: "Falta el token de la tele" }, 401);
-  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  const { data: tok } = await db.from("tv_tokens").select("list_id").eq("token_hash", await sha256(token)).maybeSingle();
+  const db = createClient(Deno.env.get("SUPABASE_URL")!, serviceKey());
+  const { data: tok, error: e1 } = await db.from("tv_tokens").select("list_id").eq("token_hash", await sha256(token)).maybeSingle();
+  if (e1) return json({ error: "Base: " + e1.message }, 500);
   if (!tok) return json({ error: "Token no válido" }, 401);
   const { data: list } = await db.from("lists").select("name").eq("id", tok.list_id).single();
   const { data: items, error } = await db.from("items")
