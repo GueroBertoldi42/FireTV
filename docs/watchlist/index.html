@@ -180,7 +180,14 @@ async function realApi() {
   return {
     async session() { const { data } = await sb.auth.getSession(); uid = data.session?.user.id ?? null; return uid; },
     async sendCode(email) { must(await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } })); },
-    async verify(email, token) { const d = must(await sb.auth.verifyOtp({ email, token, type: "email" })); uid = d.user.id; },
+    async verify(email, input) {
+      // Acepta el código de 6 dígitos o el link del correo pegado (sirve dentro de la app de la pantalla de inicio).
+      let d, m = input.match(/[?&#]token=([^&#\s]+)/), at = input.match(/access_token=([^&#\s]+)/), rt = input.match(/refresh_token=([^&#\s]+)/);
+      if (at && rt) d = must(await sb.auth.setSession({ access_token: at[1], refresh_token: rt[1] }));
+      else if (m) d = must(await sb.auth.verifyOtp({ token_hash: decodeURIComponent(m[1]), type: "email" }));
+      else d = must(await sb.auth.verifyOtp({ email, token: input.replace(/\s/g, ""), type: "email" }));
+      uid = d.user.id;
+    },
     async signOut() { await sb.auth.signOut(); },
     me: () => uid,
     async profiles() { return must(await sb.from("profiles").select("id,name")); },
@@ -445,9 +452,10 @@ function loginView(step = "email", email = "") {
     ${DEMO ? '<div class="demo">Modo demo · escribe cualquier correo y cualquier código</div>' : ""}
     ${step === "email" ? `<p>Su lista compartida de películas y series, con dónde verlas y recomendaciones.</p>
       <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="tu@correo.com" value="${esc(email)}">
-      <button class="btn" id="go">Mandarme un código</button>` :
-      `<p>Te mandamos un código a <b style="color:var(--txt)">${esc(email)}</b>. Escríbelo aquí.</p>
-      <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456" style="font-size:24px;letter-spacing:.3em;text-align:center">
+      <button class="btn" id="go">Mandarme el acceso</button>` :
+      `<p>Te mandamos un correo a <b style="color:var(--txt)">${esc(email)}</b>.</p>
+      <p>Si lo abres en este mismo teléfono, toca <b style="color:var(--txt)">Sign in</b> y listo. Si usas la app de la pantalla de inicio: mantén presionado <b style="color:var(--txt)">Sign in</b> en el correo → <i>Copiar link</i> → pégalo aquí.</p>
+      <input id="code" autocomplete="one-time-code" autocapitalize="off" autocorrect="off" placeholder="Pega el link o escribe el código" style="text-align:center">
       <button class="btn" id="go">Entrar</button><button class="btn sec" id="back">Usar otro correo</button>`}
   </div>`;
   const go = $("#go");
