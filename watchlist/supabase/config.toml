@@ -2,7 +2,6 @@
 project_id = "watchlist"
 
 [auth.email]
-enable_signup = true
 otp_length = 6
 
 # La tele usa su propio token (x-tv-token), no una sesión de Supabase.

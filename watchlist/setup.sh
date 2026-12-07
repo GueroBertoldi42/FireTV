@@ -27,14 +27,18 @@ case "$1" in
   deploy)
     command -v supabase >/dev/null || command -v npx >/dev/null || { print "Falta Node.js (https://nodejs.org) o la CLI de Supabase"; exit 1; }
     [[ -n "$(get TMDB_TOKEN)" && -n "$(get ANTHROPIC_API_KEY)" ]] || { print "Primero: ./setup.sh keys"; exit 1; }
-    print -n "Project ref de Supabase (Settings → General, p. ej. abcd1234efgh): "; read -r REF
-    sb login                       # abre el navegador; tú inicias sesión
-    sb link --project-ref "$REF"   # te pide la contraseña de la base (la escribes tú)
-    sb db push
-    sb secrets set --project-ref "$REF" TMDB_TOKEN="$(get TMDB_TOKEN)" ANTHROPIC_API_KEY="$(get ANTHROPIC_API_KEY)"
-    sb functions deploy tmdb --project-ref "$REF"
-    sb functions deploy recommend --project-ref "$REF"
-    sb functions deploy tv --project-ref "$REF" --no-verify-jwt
+    # Lo ya hecho se salta: sesión iniciada y proyecto enlazado.
+    if [[ -f supabase/.temp/project-ref ]]; then REF=$(<supabase/.temp/project-ref); print "Proyecto enlazado: $REF"
+    else
+      print -n "Project ref de Supabase (Settings → General, p. ej. abcd1234efgh): "; read -r REF
+      sb projects list >/dev/null 2>&1 || sb login   # abre el navegador; tú inicias sesión
+      sb link --project-ref "$REF"                   # puede pedir la contraseña de la base (la escribes tú)
+    fi
+    sb db push --remote                              # crea las tablas en tu proyecto (pide la contraseña de la base)
+    sb secrets set TMDB_TOKEN="$(get TMDB_TOKEN)" ANTHROPIC_API_KEY="$(get ANTHROPIC_API_KEY)"
+    sb functions deploy tmdb --use-api               # --use-api: se empaqueta en Supabase, sin Docker
+    sb functions deploy recommend --use-api
+    sb functions deploy tv --use-api --no-verify-jwt
     print "\n✓ Listo. Ahora pon la URL y la anon key en docs/watchlist/config.js (Settings → API)."
     ;;
   undo)
