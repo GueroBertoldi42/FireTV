@@ -22,6 +22,16 @@ public class CalImportReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent i) {
         try {
+            // Token de solo lectura del watchlist ("Para ver"): lo lee la página con TV.get("wlToken").
+            //   adb shell am broadcast -n app.firetv.home/.CalImportReceiver --es wl_token <token>   (--ez wl_clear true para quitarlo)
+            if (i.hasExtra("wl_token") || i.getBooleanExtra("wl_clear", false)) {
+                android.content.SharedPreferences.Editor e = c.getSharedPreferences("inicio", Context.MODE_PRIVATE).edit();
+                String t = i.getStringExtra("wl_token");
+                if (t != null && t.matches("[0-9a-f]{32,128}")) e.putString("js.wlToken", t); else e.remove("js.wlToken");
+                e.apply();
+                setResultData(t != null ? "wl ok" : "wl borrado");
+                return;
+            }
             if (i.getBooleanExtra("disconnect", false)) {
                 new CalendarStore(c).disconnect();
                 setResultData("desconectado");

@@ -38,6 +38,17 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 .cwrow{padding-top:14px}
 .cwl{display:flex;gap:22px}
 .cwi{width:280px}
+/* para ver (watchlist compartido) */
+.wlh{font:600 22px/1 Inter,sans-serif;color:rgba(255,255,255,.85);margin:0 0 18px 2px;height:22px;white-space:nowrap}
+.wlh small{font:500 17px Inter,sans-serif;color:rgba(255,255,255,.55);margin-left:12px}
+.wlrow{display:flex;gap:28px}
+.wli{width:170px;border-radius:16px}
+.wli .pp{position:relative;width:170px;height:255px;border-radius:16px;background:#1c2233 center/cover no-repeat;box-shadow:0 14px 30px -14px rgba(0,0,0,.85);display:flex;align-items:flex-end;padding:12px;font:700 21px/1.1 "Inter Tight",sans-serif;overflow:hidden}
+.wli .pp i{position:absolute;top:10px;left:10px;font:600 13px/1 Inter,sans-serif;font-style:normal;background:#ff5f6d;border-radius:12px;padding:5px 9px}
+.wli b{display:block;margin-top:12px;font:600 18px/1.2 Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wli small{display:block;font:400 15px/1.3 Inter,sans-serif;color:rgba(255,255,255,.62);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wli.f.on{transform:scale(1.07);box-shadow:none}
+.wli.on .pp{outline:3px solid rgba(255,255,255,.85);outline-offset:3px}
 .cwi .art{height:158px;border-radius:16px;background:#1c2233 center/cover no-repeat;position:relative;overflow:hidden;display:grid;place-items:center;box-shadow:0 14px 28px -14px rgba(0,0,0,.8)}
 .cwi .art img.ic{width:84px;height:84px;border-radius:18px}
 .cwi .art .w{font:700 30px/1 "Inter Tight",sans-serif;color:var(--t,#fff)}
@@ -202,7 +213,8 @@ kbd{font:inherit;padding:1px 10px;border-radius:8px;background:rgba(255,255,255,
       <section class="plain cal f" id="cal" data-r="0" data-c="4" data-n="Calendario"><h2>Calendario · sin conectar</h2><p>Aquí aparecerán tus eventos de iCloud, incluidos los calendarios compartidos.</p><p>OK para ver cómo conectarlo</p></section>
     </div>
     <div class="sec" style="top:812px"><div class="label" id="label" style="display:none"></div><div class="row" id="favs"></div></div>
-    <div class="sec peek" style="top:996px"><div class="label glabel">Todas las apps</div><div class="grid" id="all"></div>
+    <div class="sec peek" id="wls" style="top:996px;display:none"><div class="wlh" id="wlh">Para ver</div><div class="wlrow" id="wlrow"></div></div>
+    <div class="sec peek" id="alls" style="top:996px"><div class="label glabel">Todas las apps</div><div class="grid" id="all"></div>
       <div class="foot glabel"><span id="credit"></span><span id="ver"></span></div></div>
   </div>
   <div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
@@ -427,7 +439,31 @@ var tile=function(p,r,c){
 };
 var renderApps=function(){
   $("favs").innerHTML=favs.map(function(p,i){return tile(p,1,i)}).join("");
-  $("all").innerHTML=rest.map(function(p,i){return tile(p,2+Math.floor(i/COLS),i%COLS)}).join("");
+  $("all").innerHTML=rest.map(function(p,i){return tile(p,APPROW()+Math.floor(i/COLS),i%COLS)}).join("");
+};
+/* ---------- para ver (watchlist compartido con Ana Pao) ---------- */
+var WL_URL="https://uzcjqqtgrdbvudxxssxp.supabase.co/functions/v1/tv",WLH=400,wl=null,wlAt=0;
+var APPROW=function(){return wl&&wl.items&&wl.items.length?3:2};
+var DEMO_WL={list:"Gueri y Ana Pao",items:[{title:"Breaking Bad",status:"watching",platform:"Netflix",app:"com.netflix.ninja",year:2008},{title:"Severance",status:"to_watch",platform:"Apple TV",app:"com.apple.atve.amazon.appletv",year:2022},{title:"The Bear",status:"to_watch",platform:"Disney Plus",app:"com.disney.disneyplus",year:2022},{title:"Past Lives",status:"to_watch",platform:"Amazon Prime Video",app:"com.amazon.firebat",year:2023}]};
+var renderWL=function(){
+  var has=APPROW()===3;
+  $("wls").style.display=has?"":"none";$("alls").style.top=(996+(has?WLH:0))+"px";
+  if(!has){$("wlrow").innerHTML="";return}
+  $("wlh").innerHTML="Para ver<small>"+esc(wl.list)+" · agrega desde el iPhone</small>";
+  $("wlrow").innerHTML=wl.items.slice(0,9).map(function(it,i){
+    var plat=it.platform?it.platform.replace(/^Amazon /,"").replace(/ Plus$/,"+"):"Sin plataforma en MX";
+    return '<div class="wli f" data-r="2" data-c="'+i+'" data-wl="'+i+'" data-n="'+esc(it.title)+'"><div class="pp"'+(it.poster?' style="background-image:url(\''+esc(it.poster)+'\')"':"")+'>'+(it.status==="watching"?"<i>Viendo</i>":"")+(it.poster?"":esc(it.title))+"</div><b>"+esc(it.title)+"</b><small>"+esc(plat)+"</small></div>"}).join("");
+};
+var loadWL=function(force){
+  var tok=TV&&TV.get?TV.get("wlToken"):null;
+  if(!TV){if(!wl){wl=DEMO_WL;renderWL();renderApps()}return}
+  if(!tok){if(wl){wl=null;renderWL();renderApps()}return}
+  if(!force&&Date.now()-wlAt<120000)return;wlAt=Date.now();
+  fetch(WL_URL,{headers:{"x-tv-token":tok}}).then(function(r){return r.json()}).then(function(j){
+    if(!j||!j.items)return;var before=APPROW(),p=cur&&cur.dataset.p;
+    wl=j;store.set("wl",j);renderWL();
+    if(APPROW()!==before){renderApps();if(p)setFocus(stage.querySelector('.f[data-p="'+p.replace(/"/g,"")+'"]')||at(1,0))}
+  }).catch(function(){});
 };
 var launch=function(p){
   if(p===SETTINGS.pkg){openSettingsMenu();return}
@@ -727,17 +763,18 @@ var at=function(r,c){return all().filter(function(x){return +x.dataset.r===r&&+x
 var mid=function(e){var b=e.getBoundingClientRect();return b.left+b.width/2};
 var setFocus=function(e){
   if(!e)return;cur=e;all().forEach(function(x){x.classList.toggle("on",x===e)});
-  var r=+e.dataset.r,down=r>=2;stage.classList.toggle("down",down);
-  content.style.transform=down?"translateY("+(-637-Math.max(0,r-4)*166)+"px)":"";
+  var r=+e.dataset.r,down=r>=2,A=APPROW();stage.classList.toggle("down",down);
+  content.style.transform=down?"translateY("+(A===3&&r===2?-637:-637-(A===3?WLH:0)-Math.max(0,r-A-2)*166)+"px)":"";
   if(r===1)label.textContent=e.dataset.n;
   else if(r===0)label.textContent="";
   var a=byPkg[e.dataset.p];glow.style.setProperty("--glow",a?glowOf(a):e.id==="home"?"#ffd166":"#6aa7ff");
   if(e.id==="cal")glow.style.setProperty("--glow","#ff9f0a");
   if(e.dataset.cw&&byPkg[e.dataset.cw])glow.style.setProperty("--glow",glowOf(byPkg[e.dataset.cw]));
+  if(e.dataset.wl){var wi=wl.items[+e.dataset.wl];glow.style.setProperty("--glow",wi&&byPkg[wi.app]?glowOf(byPkg[wi.app]):"#ff5f6d")}
   e.classList.toggle("mv",moving);
 };
-var loc=function(){var r=+cur.dataset.r,c=+cur.dataset.c;return r===1?["f",c]:["a",(r-2)*COLS+c]};
-var focusAt=function(l,i){setFocus(l==="f"?at(1,i):at(2+Math.floor(i/COLS),i%COLS))};
+var loc=function(){var r=+cur.dataset.r,c=+cur.dataset.c;return r===1?["f",c]:["a",(r-APPROW())*COLS+c]};
+var focusAt=function(l,i){setFocus(l==="f"?at(1,i):at(APPROW()+Math.floor(i/COLS),i%COLS))};
 var shift=function(k){
   var L=loc(),l=L[0],i=L[1],arr=l==="f"?favs:rest,j,a;
   if(k==="ArrowLeft"||k==="ArrowRight"){j=i+(k==="ArrowRight"?1:-1);if(j<0||j>=arr.length)return;a=arr[i];arr[i]=arr[j];arr[j]=a;renderApps();focusAt(l,j)}
@@ -759,6 +796,9 @@ var setMoving=function(v){
 var activate=function(){
   if(cur.classList.contains("cwi")){if(cur.dataset.cw)launch(cur.dataset.cw);return}
   if(cur.id==="cal"){openCalendar();return}
+  if(cur.dataset.wl){var it=wl.items[+cur.dataset.wl];
+    if(it&&it.app&&byPkg[it.app]){toast("Abriendo "+it.title+" en "+byPkg[it.app].name);launch(it.app)}
+    else toast(it&&it.platform?it.title+" está en "+it.platform+", que no está instalada":"No encontré dónde ver "+(it?it.title:"esto")+" en México");return}
   if(cur.id==="wx"){openWeather();return}
   cur.animate&&cur.animate([{opacity:1},{opacity:.7},{opacity:1}],{duration:200});
   launch(cur.dataset.p);
@@ -800,7 +840,7 @@ window.onTVBack=function(){
 window.onTVMenu=function(){if(modal){closeModal();return}if(moving){setMoving(false);return}openOptions()};
 window.onTVResume=function(){
   var p=cur&&cur.dataset.p,L=cur?[+cur.dataset.r,+cur.dataset.c]:[1,0];
-  readApps();renderApps();renderCW();renderCalCard();
+  readApps();renderApps();renderCW();renderCalCard();renderWL();loadWL();
   var e=(p&&stage.querySelector('.f[data-p="'+p.replace(/"/g,"")+'"]'))||at(L[0],L[1])||at(1,0);
   setFocus(e);tick();
 };
@@ -813,7 +853,8 @@ addEventListener("resize",fit);fit();
 
 /* ---------- arranque ---------- */
 $("ver").textContent="☰ Opciones · "+(cfg.version?"v"+cfg.version:"vista previa")+(cfg.local?" · sin conexión":"");
-readApps();renderApps();renderCW();renderCalCard();setInterval(renderCalCard,60000);
+if(TV&&TV.get){try{var wc=store.get("wl",null);if(wc&&wc.items&&TV.get("wlToken"))wl=wc}catch(e){}}
+readApps();renderApps();renderCW();renderCalCard();renderWL();loadWL(true);setInterval(renderCalCard,60000);setInterval(function(){loadWL()},300000);
 setFocus(at(1,0)||at(0,0));
 applySky();tick();setInterval(tick,15000);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)startFx()});
