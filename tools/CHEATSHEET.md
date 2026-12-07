@@ -53,3 +53,9 @@ Teclas: `home back up down left right ok menu play pause playpause next prev rew
 - Inicio solo puede abrir Red, Aplicaciones, Controles y Mi Fire TV. Pantalla y sonidos, Preferencias, Accesibilidad y Mi cuenta piden un permiso que solo tienen las apps de Amazon (com.amazon.tv.permission.LAUNCHER_SETTINGS).
 - Para todos los ajustes: presiona ⌂ dos veces (o mantenlo) → inicio de Amazon → ⚙. Luego ⌂ una vez y vuelves a Inicio.
 - ☰ sobre una app → Desinstalar (abre el diálogo del sistema, tú confirmas). ☰ → Instalar apps abre el Appstore; las apps nuevas aparecen solas en Todas las apps.
+
+## Para ver (watchlist, 1.2.2)
+- Webapp: https://guerobertoldi42.github.io/FireTV/watchlist/ · backend Supabase (proyecto uzcjqqtgrdbvudxxssxp), guía en FireTV/watchlist/README.md.
+- Fila "Para ver" en Inicio, debajo de favoritas; OK abre la app de la plataforma.
+- Token de la tele: adb shell am broadcast -n app.firetv.home/.CalImportReceiver -a app.firetv.home.CAL_IMPORT --es wl_token <token>
+- Quitarlo: ... --ez wl_clear true   (y borrar la fila en tv_tokens para revocarlo)
