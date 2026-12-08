@@ -186,7 +186,7 @@ async function realApi() {
     async sendCode(email) { must(await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } })); },
     async verify(email, input) {
       // Acepta el código de 6 dígitos o el link del correo pegado (sirve dentro de la app de la pantalla de inicio).
-      let d, m = input.match(/[?&#]token=([^&#\s]+)/), at = input.match(/access_token=([^&#\s]+)/), rt = input.match(/refresh_token=([^&#\s]+)/);
+      let d, m = input.match(/[?&#]token=([^&#\s]+)/) || input.trim().match(/^([a-f0-9]{40,64})$/i), at = input.match(/access_token=([^&#\s]+)/), rt = input.match(/refresh_token=([^&#\s]+)/);
       if (at && rt) d = must(await sb.auth.setSession({ access_token: at[1], refresh_token: rt[1] }));
       else if (m) {
         // Usa el tipo que trae el link (magiclink, signup, invite…); si falla, prueba el otro.
