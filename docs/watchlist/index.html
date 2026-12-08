@@ -50,6 +50,7 @@ nav button.on{color:var(--txt)}
 .post .logos img{width:24px;height:24px;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.5)}
 .it b{display:block;margin-top:8px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .it small{display:block;color:var(--dim);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it small.rs{white-space:normal}.it small.rs span.r{display:flex;justify-content:space-between;gap:6px}.it small.rs span.r>em{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stars{color:var(--star);letter-spacing:1px;font-size:13px}
 .empty{text-align:center;color:var(--dim);padding:60px 20px}
 .empty b{display:block;color:var(--txt);font-size:18px;margin-bottom:6px}
@@ -82,9 +83,10 @@ nav button.on{color:var(--txt)}
 .prov a img{width:36px;height:36px;border-radius:8px}
 .prov a span{flex:1;font-weight:600}
 .prov a i{font-style:normal;color:var(--dim);font-size:14px}
-.rate{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:var(--card);margin-bottom:8px}
-.rate .who{width:70px;font-weight:600;font-size:15px}
-.rate .st{display:flex;gap:4px}
+.rate{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:12px;border-radius:12px;background:var(--card);margin-bottom:8px}
+.rate .who{flex:1;min-width:0;font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rate .st{display:flex;gap:4px;flex:none}
+.rate small{flex-basis:100%}
 .rate .st button{font-size:28px;line-height:1;color:#3a3a46}
 .rate .st button.on{color:var(--star)}
 .rate .st span{font-size:24px;color:#3a3a46}.rate .st span.on{color:var(--star)}
@@ -216,7 +218,10 @@ async function realApi() {
     },
     me: () => uid,
     async profiles() { return must(await sb.from("profiles").select("id,name")); },
-    async setName(name) { must(await sb.from("profiles").update({ name }).eq("id", uid)); },
+    async setName(name) {
+      const rows = must(await sb.from("profiles").update({ name }).eq("id", uid).select("id"));
+      if (!rows?.length) throw new Error("No se pudo guardar el nombre");
+    },
     async lists() { return must(await sb.from("lists").select("id,name").order("created_at")); },
     async createList(name) { return must(await sb.from("lists").insert({ name }).select("id,name").single()); },
     async join(code) { return must(await sb.rpc("join_list", { invite: code })); },
@@ -359,10 +364,11 @@ function upcomingText(it, long) {
 function card(it) {
   const chip = it.status === "watched" && it.upcoming?.new_season ? `<span class="chip">📅 ${esc(upcomingText(it).replace("Temporada ", "T"))}</span>` : it.status === "watching" ? '<span class="chip w">Viendo</span>' : it.new_season && it.status === "to_watch" ? `<span class="chip w">Nueva T${it.new_season}</span>` : it.status === "watched" && it.ratings?.length ? `<span class="chip"><span class="stars">★</span> ${avg(it).toFixed(1)}</span>` : "";
   const p = poster(it, chip + `<div class="logos">${logos(it)}</div>`);
-  const sub = it.status === "watched"
-    ? (it.ratings || []).map((r) => `${esc(nameOf(r.user_id).split(" ")[0])} <span class="stars">${"★".repeat(r.stars)}</span>`).join(" · ") || "Sin calificar"
-    : esc([it.year, provs(it)[0]?.name || "Sin plataforma en MX"].filter(Boolean).join(" · "));
-  return `<button class="it" data-item="${esc(it.id)}">${p}<b>${esc(it.title)}</b><small>${sub}</small></button>`;
+  const rated = it.status === "watched" && it.ratings?.length;
+  const sub = rated
+    ? it.ratings.map((r) => `<span class="r"><em>${esc(nameOf(r.user_id))}</em><span class="stars">${"★".repeat(r.stars)}</span></span>`).join("")
+    : it.status === "watched" ? "Sin calificar" : esc([it.year, provs(it)[0]?.name || "Sin plataforma en MX"].filter(Boolean).join(" · "));
+  return `<button class="it" data-item="${esc(it.id)}">${p}<b>${esc(it.title)}</b><small${rated ? ' class="rs"' : ""}>${sub}</small></button>`;
 }
 
 function render() {
@@ -407,7 +413,12 @@ function renderQuiz() {
 
 /* ---------- hoja inferior ---------- */
 function openSheet(html, tall) { $("#sheet").classList.toggle("tall", !!tall); $("#sheet").innerHTML = `<div class="grab"><span></span><button class="x" data-act="close">✕</button></div><div class="sbody">${html}</div>`; $("#sheet").scrollTop = 0; $("#sheet").classList.add("on"); $("#veil").classList.add("on"); }
-function closeSheet() { $("#sheet").classList.remove("on"); $("#veil").classList.remove("on"); S.sheet = null; }
+async function saveName() {
+  const v = $("#myname")?.value.trim();
+  if (!v || v === S.people.get(api.me())) return;
+  try { await api.setName(v); S.people.set(api.me(), v); toast("Nombre guardado"); reload(); } catch (er) { toast(er.message); }
+}
+function closeSheet() { if (S.sheet?.type === "settings") saveName(); $("#sheet").classList.remove("on"); $("#veil").classList.remove("on"); S.sheet = null; }
 
 function itemSheet(it) {
   S.sheet = { type: "item", id: it.id };
@@ -422,8 +433,9 @@ function itemSheet(it) {
     <div class="prov">${prov.length ? prov.map((p) => `<a href="${esc(p.url || it.providers.link || "#")}" target="_blank" rel="noopener">${p.logo ? `<img src="${esc(p.logo)}" alt="">` : ""}<span>${esc(plat(p.name))}</span><i>Abrir ›</i></a>`).join("") : `<p class="dim" style="margin:0">Hoy no está en ninguna plataforma de suscripción en México.${it.providers?.link ? ` <a href="${esc(it.providers.link)}" target="_blank" style="color:var(--txt)">Ver opciones de renta</a>` : ""}</p>`}</div>
     <div class="sec-t">Calificaciones</div>
     <div class="rate"><span class="who">Tú</span><div class="st">${[1, 2, 3, 4, 5].map((n) => `<button data-star="${n}" class="${mine && mine.stars >= n ? "on" : ""}">★</button>`).join("")}</div></div>
-    ${others.map((r) => `<div class="rate"><span class="who">${esc(nameOf(r.user_id).split(" ")[0])}</span><div class="st">${[1, 2, 3, 4, 5].map((n) => `<span class="${r.stars >= n ? "on" : ""}">★</span>`).join("")}</div>${r.note ? `<small class="dim">“${esc(r.note)}”</small>` : ""}</div>`).join("")}
+    ${others.map((r) => `<div class="rate"><span class="who">${esc(nameOf(r.user_id))}</span><div class="st">${[1, 2, 3, 4, 5].map((n) => `<span class="${r.stars >= n ? "on" : ""}">★</span>`).join("")}</div>${r.note ? `<small class="dim">“${esc(r.note)}”</small>` : ""}</div>`).join("")}
     <textarea id="note" rows="2" placeholder="Una nota para ti y para las recomendaciones (opcional)" style="margin-top:4px">${esc(mine?.note || "")}</textarea>
+    <button class="btn acc" data-act="close" style="margin-top:14px">Listo</button>
     <button class="danger" data-act="delete">Quitar de la lista</button>`);
 }
 
@@ -501,7 +513,7 @@ async function reload() {
 function loginView(step = "email", email = "") {
   $("#app").innerHTML = `<div class="login"><img class="logo" src="icon.svg" alt="">
     <h1>Para ver</h1>
-    <div style="font-size:11px;opacity:.45;margin:-6px 0 8px">versión 3</div>
+    <div style="font-size:11px;opacity:.45;margin:-6px 0 8px">versión 4</div>
     ${DEMO ? '<div class="demo">Modo demo · escribe cualquier correo y cualquier código</div>' : ""}
     ${step === "email" ? `<p>Su lista compartida de películas y series, con dónde verlas y recomendaciones.</p>
       <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="tu@correo.com" value="${esc(email)}">
@@ -601,7 +613,7 @@ document.addEventListener("click", async (e) => {
       break;
     }
     case "again": S.picks = null; renderQuiz(); scrollTo({ top: 0, behavior: "smooth" }); break;
-    case "savename": try { await api.setName($("#myname").value.trim()); await reload(); toast("Listo"); } catch (er) { toast(er.message); } break;
+    case "savename": await saveName(); break;
     case "invite": try { const c = await api.invite(S.list.id); $("#out").innerHTML = `<div class="sec-t">Código para Ana Pao</div><div class="code">${esc(c)}</div><p class="dim" style="margin:0">Que abra esta misma página, entre con su correo y escriba el código. Sirve una sola vez.</p>`; } catch (er) { toast(er.message); } break;
     case "tv": try { const t = await api.tvToken(S.list.id); $("#out").innerHTML = `<div class="sec-t">Token de la tele</div><div class="code sm">${esc(t)}</div><p class="dim" style="margin:0">Mándamelo (a Claude) y lo paso a la tele por adb, igual que el calendario. Solo permite leer esta lista; se puede revocar.</p>`; } catch (er) { toast(er.message); } break;
     case "signout": await api.signOut(); closeSheet(); loginView(); break;
@@ -618,6 +630,7 @@ document.addEventListener("click", async (e) => {
 $("#veil").onclick = closeSheet;
 document.addEventListener("input", (e) => { if (e.target.id === "q") { clearTimeout(doSearch.t); doSearch.t = setTimeout(() => doSearch(e.target.value), 280); } });
 document.addEventListener("change", async (e) => {
+  if (e.target.id === "myname") return saveName();
   if (e.target.id === "note" && S.sheet?.type === "item") {
     const it = S.items.find((i) => i.id === S.sheet.id), mine = it.ratings?.find((r) => r.user_id === api.me());
     if (mine) { try { await api.rate(it.id, mine.stars, e.target.value.trim()); toast("Nota guardada"); } catch (er) { toast(er.message); } }
@@ -625,6 +638,8 @@ document.addEventListener("change", async (e) => {
   }
 });
 
+// Al volver a la app, trae cambios de la otra persona (nombre, etc.).
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.list && !S.sheet) reload().catch(() => {}); });
 api = DEMO ? demoApi() : await realApi();
 start().catch((e) => { $("#app").innerHTML = `<div class="login"><h1>Ups</h1><p>${esc(e.message)}</p><button class="btn" onclick="location.reload()">Reintentar</button></div>`; });
 </script>
