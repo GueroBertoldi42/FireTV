@@ -299,7 +299,16 @@ let api;
 
 const meta = (t) => [t.year, t.kind === "tv" ? (t.seasons ? `${t.seasons} temporada${t.seasons > 1 ? "s" : ""}` : "Serie") : (t.runtime ? `${Math.floor(t.runtime / 60)} h ${t.runtime % 60} min` : "Película"), (t.genres || []).slice(0, 2).join(", ")].filter(Boolean).join(" · ");
 const poster = (t, chip = "") => `<div class="post">${t.poster ? `<img src="${esc(t.poster)}" alt="" loading="lazy">` : `<div class="ph">${esc(t.title)}</div>`}${chip}</div>`;
-const logos = (t, n = 3) => (t.providers?.flatrate || []).filter((p) => p.logo).slice(0, n).map((p) => `<img src="${esc(p.logo)}" alt="${esc(plat(p.name))}">`).join("");
+// Una por plataforma: si vienen "Netflix" y "Netflix Standard with Ads", se queda la versión sin anuncios.
+const provs = (t) => {
+  const m = new Map();
+  for (const p of t.providers?.flatrate || []) {
+    const k = plat(p.name), pure = !/with ads|amazon channel/i.test(p.name);
+    if (!m.has(k) || (pure && !m.get(k).pure)) m.set(k, { ...p, name: k, pure });
+  }
+  return [...m.values()];
+};
+const logos = (t, n = 3) => provs(t).filter((p) => p.logo).slice(0, n).map((p) => `<img src="${esc(p.logo)}" alt="${esc(plat(p.name))}">`).join("");
 // Nombre corto de plataforma (por si hay datos guardados con el nombre largo de TMDB)
 const plat = (n) => String(n || "").replace(/\s+(standard|basic|premium)?\s*with ads$/i, "").replace(/\s+amazon channel$/i, "").replace(/^Amazon Prime Video$/, "Prime Video").replace(/ Plus$/, "+");
 const starsTxt = (n) => "★".repeat(n) + "☆".repeat(5 - n);
@@ -326,7 +335,7 @@ function card(it) {
   const p = poster(it, chip + `<div class="logos">${logos(it)}</div>`);
   const sub = it.status === "watched"
     ? (it.ratings || []).map((r) => `${esc(nameOf(r.user_id).split(" ")[0])} <span class="stars">${"★".repeat(r.stars)}</span>`).join(" · ") || "Sin calificar"
-    : esc([it.year, plat(it.providers?.flatrate?.[0]?.name) || "Sin plataforma en MX"].filter(Boolean).join(" · "));
+    : esc([it.year, provs(it)[0]?.name || "Sin plataforma en MX"].filter(Boolean).join(" · "));
   return `<button class="it" data-item="${esc(it.id)}">${p}<b>${esc(it.title)}</b><small>${sub}</small></button>`;
 }
 
@@ -377,7 +386,7 @@ function closeSheet() { $("#sheet").classList.remove("on"); $("#veil").classList
 function itemSheet(it) {
   S.sheet = { type: "item", id: it.id };
   const me = api.me(), mine = it.ratings?.find((r) => r.user_id === me), others = (it.ratings || []).filter((r) => r.user_id !== me);
-  const prov = it.providers?.flatrate || [];
+  const prov = provs(it);
   openSheet(`<div class="hero">${poster(it)}<div><h2>${esc(it.title)}</h2><div class="meta">${esc(meta(it))}</div></div></div>
     ${it.new_season && it.status !== "watched" ? `<p class="ov" style="color:#fff">🆕 Salió la temporada ${it.new_season}: la regresé a Por ver.</p>` : ""}
     ${it.upcoming && upcomingText(it, true) ? `<p class="ov" style="color:#fff">📅 ${esc(upcomingText(it, true))}.${it.status === "watched" && it.upcoming.new_season ? " Ese día la regreso sola a Por ver." : ""}</p>` : ""}
@@ -401,7 +410,7 @@ async function detailSheet(t, fromPick) {
   openSheet(`<div class="hero">${poster(d)}<div><h2>${esc(d.title)}</h2><div class="meta">${esc(meta(d))}</div></div></div>
     ${d.why ? `<p class="ov" style="color:#fff">✨ ${esc(d.why)}</p>` : ""}${d.overview ? `<p class="ov">${esc(d.overview)}</p>` : ""}
     <div class="sec-t">Dónde verlo en México</div>
-    <div class="prov">${(d.providers?.flatrate || []).map((p) => `<a href="${esc(p.url || "#")}" target="_blank" rel="noopener">${p.logo ? `<img src="${esc(p.logo)}" alt="">` : ""}<span>${esc(plat(p.name))}</span><i>Abrir ›</i></a>`).join("") || '<p class="dim" style="margin:0">No está en plataformas de suscripción en México.</p>'}</div>
+    <div class="prov">${provs(d).map((p) => `<a href="${esc(p.url || "#")}" target="_blank" rel="noopener">${p.logo ? `<img src="${esc(p.logo)}" alt="">` : ""}<span>${esc(plat(p.name))}</span><i>Abrir ›</i></a>`).join("") || '<p class="dim" style="margin:0">No está en plataformas de suscripción en México.</p>'}</div>
     <div style="height:18px"></div>
     ${inList ? `<button class="btn sec" data-item="${esc(inList.id)}">Ya está en la lista · ver</button>` :
       `<div class="row"><button class="btn acc" data-addnow="to_watch">+ Por ver</button><button class="btn sec" data-addnow="watched">Ya la vimos</button></div>`}`);
@@ -506,7 +515,7 @@ async function start() {
   if (unlive) unlive();
   let t; unlive = api.live(S.list.id, () => { clearTimeout(t); t = setTimeout(reload, 300); });
   // Al abrir (máx. cada 6 h): títulos en inglés, plataformas al día y temporadas nuevas. También corre solo cada día.
-  const K = "watchlist-refresh-at";
+  const K = "watchlist-refresh-at-v2"; // cambiar la versión fuerza una revisión al abrir
   if (Date.now() - +(localStorage.getItem(K) || 0) > 6 * 3600e3) {
     localStorage.setItem(K, String(Date.now()));
     api.refresh().then((r) => { if (r?.moved?.length) toast(`Temporada nueva: ${r.moved.join(", ")} → Por ver`); if (r?.updated) reload(); }).catch(() => {});
