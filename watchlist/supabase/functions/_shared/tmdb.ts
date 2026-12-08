@@ -55,6 +55,12 @@ const CANON: Record<string, number> = {
   "max": 1899, "hbo max": 1899, "apple tv": 350, "apple tv+": 350, "paramount plus": 531, "paramount+": 531,
 };
 
+// Nombres cortos para mostrar
+const SHORT: Record<string, string> = {
+  "disney plus": "Disney+", "amazon prime video": "Prime Video", "paramount plus": "Paramount+",
+  "apple tv plus": "Apple TV+", "hbo max": "HBO Max", "mubi amazon channel": "Mubi",
+};
+
 // "Netflix Standard with Ads", "Prime Video with Ads", "Apple TV Amazon Channel"… son la misma plataforma.
 export function baseName(n: string) {
   return n.replace(/\s+(standard|basic|premium)?\s*with ads$/i, "").replace(/\s+amazon channel$/i, "").trim();
@@ -75,7 +81,7 @@ function providers(wp: any, title: string) {
     const id = CANON[b.toLowerCase()] ?? p.provider_id; // así la variante sola también tiene link y app en la tele
     return {
       id,
-      name: b,
+      name: SHORT[b.toLowerCase()] ?? b,
       logo: p.logo_path ? IMG + "w92" + p.logo_path : null,
       url: SEARCH[id]?.(q) ?? SEARCH[p.provider_id]?.(q) ?? mx?.link ?? null,
     };

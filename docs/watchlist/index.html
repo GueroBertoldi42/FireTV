@@ -299,7 +299,9 @@ let api;
 
 const meta = (t) => [t.year, t.kind === "tv" ? (t.seasons ? `${t.seasons} temporada${t.seasons > 1 ? "s" : ""}` : "Serie") : (t.runtime ? `${Math.floor(t.runtime / 60)} h ${t.runtime % 60} min` : "Película"), (t.genres || []).slice(0, 2).join(", ")].filter(Boolean).join(" · ");
 const poster = (t, chip = "") => `<div class="post">${t.poster ? `<img src="${esc(t.poster)}" alt="" loading="lazy">` : `<div class="ph">${esc(t.title)}</div>`}${chip}</div>`;
-const logos = (t, n = 3) => (t.providers?.flatrate || []).filter((p) => p.logo).slice(0, n).map((p) => `<img src="${esc(p.logo)}" alt="${esc(p.name)}">`).join("");
+const logos = (t, n = 3) => (t.providers?.flatrate || []).filter((p) => p.logo).slice(0, n).map((p) => `<img src="${esc(p.logo)}" alt="${esc(plat(p.name))}">`).join("");
+// Nombre corto de plataforma (por si hay datos guardados con el nombre largo de TMDB)
+const plat = (n) => String(n || "").replace(/\s+(standard|basic|premium)?\s*with ads$/i, "").replace(/\s+amazon channel$/i, "").replace(/^Amazon Prime Video$/, "Prime Video").replace(/ Plus$/, "+");
 const starsTxt = (n) => "★".repeat(n) + "☆".repeat(5 - n);
 const nameOf = (id) => S.people.get(id) || "Alguien";
 const avg = (it) => it.ratings?.length ? it.ratings.reduce((s, r) => s + r.stars, 0) / it.ratings.length : 0;
@@ -324,7 +326,7 @@ function card(it) {
   const p = poster(it, chip + `<div class="logos">${logos(it)}</div>`);
   const sub = it.status === "watched"
     ? (it.ratings || []).map((r) => `${esc(nameOf(r.user_id).split(" ")[0])} <span class="stars">${"★".repeat(r.stars)}</span>`).join(" · ") || "Sin calificar"
-    : esc([it.year, it.providers?.flatrate?.[0]?.name || "Sin plataforma en MX"].filter(Boolean).join(" · "));
+    : esc([it.year, plat(it.providers?.flatrate?.[0]?.name) || "Sin plataforma en MX"].filter(Boolean).join(" · "));
   return `<button class="it" data-item="${esc(it.id)}">${p}<b>${esc(it.title)}</b><small>${sub}</small></button>`;
 }
 
@@ -382,7 +384,7 @@ function itemSheet(it) {
     ${it.overview ? `<p class="ov">${esc(it.overview)}</p>` : ""}
     <div class="seg">${[["to_watch", "Por ver"], ["watching", "Viendo"], ["watched", "Vista"]].map(([k, l]) => `<button data-status="${k}" class="${it.status === k ? "on" : ""}">${l}</button>`).join("")}</div>
     <div class="sec-t">Dónde verlo en México</div>
-    <div class="prov">${prov.length ? prov.map((p) => `<a href="${esc(p.url || it.providers.link || "#")}" target="_blank" rel="noopener">${p.logo ? `<img src="${esc(p.logo)}" alt="">` : ""}<span>${esc(p.name)}</span><i>Abrir ›</i></a>`).join("") : `<p class="dim" style="margin:0">Hoy no está en ninguna plataforma de suscripción en México.${it.providers?.link ? ` <a href="${esc(it.providers.link)}" target="_blank" style="color:var(--txt)">Ver opciones de renta</a>` : ""}</p>`}</div>
+    <div class="prov">${prov.length ? prov.map((p) => `<a href="${esc(p.url || it.providers.link || "#")}" target="_blank" rel="noopener">${p.logo ? `<img src="${esc(p.logo)}" alt="">` : ""}<span>${esc(plat(p.name))}</span><i>Abrir ›</i></a>`).join("") : `<p class="dim" style="margin:0">Hoy no está en ninguna plataforma de suscripción en México.${it.providers?.link ? ` <a href="${esc(it.providers.link)}" target="_blank" style="color:var(--txt)">Ver opciones de renta</a>` : ""}</p>`}</div>
     <div class="sec-t">Calificaciones</div>
     <div class="rate"><span class="who">Tú</span><div class="st">${[1, 2, 3, 4, 5].map((n) => `<button data-star="${n}" class="${mine && mine.stars >= n ? "on" : ""}">★</button>`).join("")}</div></div>
     ${others.map((r) => `<div class="rate"><span class="who">${esc(nameOf(r.user_id).split(" ")[0])}</span><div class="st">${[1, 2, 3, 4, 5].map((n) => `<span class="${r.stars >= n ? "on" : ""}">★</span>`).join("")}</div>${r.note ? `<small class="dim">“${esc(r.note)}”</small>` : ""}</div>`).join("")}
@@ -399,7 +401,7 @@ async function detailSheet(t, fromPick) {
   openSheet(`<div class="hero">${poster(d)}<div><h2>${esc(d.title)}</h2><div class="meta">${esc(meta(d))}</div></div></div>
     ${d.why ? `<p class="ov" style="color:#fff">✨ ${esc(d.why)}</p>` : ""}${d.overview ? `<p class="ov">${esc(d.overview)}</p>` : ""}
     <div class="sec-t">Dónde verlo en México</div>
-    <div class="prov">${(d.providers?.flatrate || []).map((p) => `<a href="${esc(p.url || "#")}" target="_blank" rel="noopener">${p.logo ? `<img src="${esc(p.logo)}" alt="">` : ""}<span>${esc(p.name)}</span><i>Abrir ›</i></a>`).join("") || '<p class="dim" style="margin:0">No está en plataformas de suscripción en México.</p>'}</div>
+    <div class="prov">${(d.providers?.flatrate || []).map((p) => `<a href="${esc(p.url || "#")}" target="_blank" rel="noopener">${p.logo ? `<img src="${esc(p.logo)}" alt="">` : ""}<span>${esc(plat(p.name))}</span><i>Abrir ›</i></a>`).join("") || '<p class="dim" style="margin:0">No está en plataformas de suscripción en México.</p>'}</div>
     <div style="height:18px"></div>
     ${inList ? `<button class="btn sec" data-item="${esc(inList.id)}">Ya está en la lista · ver</button>` :
       `<div class="row"><button class="btn acc" data-addnow="to_watch">+ Por ver</button><button class="btn sec" data-addnow="watched">Ya la vimos</button></div>`}`);
