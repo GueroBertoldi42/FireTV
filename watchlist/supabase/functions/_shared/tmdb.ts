@@ -6,6 +6,7 @@ const IMG = "https://image.tmdb.org/t/p/";
 export const REGION = "MX";
 
 export type Kind = "movie" | "tv";
+export interface Upcoming { season: number; episode: number | null; date: string | null; new_season: boolean }
 export interface Provider { id: number; name: string; logo: string | null; url: string | null }
 export interface Title {
   tmdb_id: number;
@@ -20,6 +21,7 @@ export interface Title {
   runtime: number | null;      // minutos (película) o duración típica de episodio (serie)
   seasons: number | null;
   aired_seasons: number | null; // última temporada que ya empezó a transmitirse (sin contar especiales)
+  upcoming: Upcoming | null;    // lo próximo que viene: temporada nueva o siguiente episodio
   vote: number | null;
   providers: { link: string | null; flatrate: Provider[] };
 }
@@ -47,15 +49,37 @@ const SEARCH: Record<number, (q: string) => string> = {
   531: (q) => `https://www.paramountplus.com/search/?q=${q}`,
 };
 
+// id "oficial" de cada plataforma por nombre (para links de búsqueda y la app de la tele)
+const CANON: Record<string, number> = {
+  "netflix": 8, "disney plus": 337, "disney+": 337, "amazon prime video": 119, "prime video": 119,
+  "max": 1899, "hbo max": 1899, "apple tv": 350, "apple tv+": 350, "paramount plus": 531, "paramount+": 531,
+};
+
+// "Netflix Standard with Ads", "Prime Video with Ads", "Apple TV Amazon Channel"… son la misma plataforma.
+export function baseName(n: string) {
+  return n.replace(/\s+(standard|basic|premium)?\s*with ads$/i, "").replace(/\s+amazon channel$/i, "").trim();
+}
+
 function providers(wp: any, title: string) {
   const mx = wp?.results?.[REGION];
   const q = encodeURIComponent(title);
-  const flatrate: Provider[] = (mx?.flatrate ?? []).map((p: any) => ({
-    id: p.provider_id,
-    name: p.provider_name,
-    logo: p.logo_path ? IMG + "w92" + p.logo_path : null,
-    url: SEARCH[p.provider_id]?.(q) ?? mx?.link ?? null,
-  }));
+  const raw: any[] = mx?.flatrate ?? [];
+  // Una por plataforma: la versión "pura" si está; si solo hay la variante, se queda con el nombre base.
+  const byBase = new Map<string, any>();
+  for (const p of raw) {
+    const b = baseName(p.provider_name);
+    const prev = byBase.get(b);
+    if (!prev || (prev.provider_name !== b && p.provider_name === b)) byBase.set(b, p);
+  }
+  const flatrate: Provider[] = [...byBase.entries()].map(([b, p]) => {
+    const id = CANON[b.toLowerCase()] ?? p.provider_id; // así la variante sola también tiene link y app en la tele
+    return {
+      id,
+      name: b,
+      logo: p.logo_path ? IMG + "w92" + p.logo_path : null,
+      url: SEARCH[id]?.(q) ?? SEARCH[p.provider_id]?.(q) ?? mx?.link ?? null,
+    };
+  });
   return { link: mx?.link ?? null, flatrate };
 }
 
@@ -66,6 +90,23 @@ function englishTitle(j: any, fallback: string): string {
   const en = tr.find((t: any) => t.iso_639_1 === "en" && t.iso_3166_1 === "US") ?? tr.find((t: any) => t.iso_639_1 === "en");
   const t = en?.data?.title || en?.data?.name;
   return t || j.original_title || j.original_name || fallback;
+}
+
+// Próximo estreno: el siguiente episodio con fecha, o una temporada futura anunciada en la lista de temporadas.
+function upcoming(j: any): Upcoming | null {
+  const aired = Math.max(0, j.last_episode_to_air?.season_number ?? 0);
+  const ne = j.next_episode_to_air;
+  if (ne?.air_date && ne.season_number > 0) {
+    return { season: ne.season_number, episode: ne.episode_number ?? null, date: ne.air_date, new_season: ne.season_number > aired };
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  const next = (j.seasons ?? [])
+    .filter((x: any) => x.season_number > aired && (!x.air_date || x.air_date >= today))
+    .sort((a: any, b: any) => a.season_number - b.season_number)[0];
+  if (next && (next.air_date || j.status === "Returning Series" || j.in_production)) {
+    return { season: next.season_number, episode: 1, date: next.air_date ?? null, new_season: true };
+  }
+  return null;
 }
 
 function year(d?: string) { return d && d.length >= 4 ? Number(d.slice(0, 4)) : null; }
@@ -101,6 +142,7 @@ export async function details(kind: Kind, id: number): Promise<Title> {
     runtime: kind === "movie" ? j.runtime ?? null : (j.episode_run_time?.[0] ?? null),
     seasons: kind === "tv" ? j.number_of_seasons ?? null : null,
     aired_seasons: kind === "tv" ? Math.max(0, j.last_episode_to_air?.season_number ?? 0) || null : null,
+    upcoming: kind === "tv" ? upcoming(j) : null,
     vote: j.vote_average ?? null,
     providers: providers(j["watch/providers"], title),
   };

@@ -32,7 +32,7 @@ Deno.serve(async (req) => {
       if (!lists.length) return json({ updated: 0, moved: [] });
     }
 
-    let q = db.from("items").select("id, tmdb_id, kind, title, poster, genres, providers, status, seen_seasons, new_season");
+    let q = db.from("items").select("id, tmdb_id, kind, title, poster, genres, providers, upcoming, status, seen_seasons, new_season");
     if (lists) q = q.in("list_id", lists);
     const { data: items, error } = await q;
     if (error) return json({ error: error.message }, 500);
@@ -49,6 +49,7 @@ Deno.serve(async (req) => {
           if (d.poster && d.poster !== it.poster) patch.poster = d.poster;
           if (JSON.stringify(d.providers) !== JSON.stringify(it.providers)) patch.providers = d.providers;
           if (JSON.stringify(d.genres) !== JSON.stringify(it.genres)) patch.genres = d.genres;
+          if (JSON.stringify(d.upcoming) !== JSON.stringify(it.upcoming ?? null)) patch.upcoming = d.upcoming;
 
           const aired = d.aired_seasons ?? 0;
           if (it.kind === "tv" && aired > 0) {
