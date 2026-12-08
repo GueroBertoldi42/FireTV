@@ -186,7 +186,7 @@ async function realApi() {
     async sendCode(email) { must(await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } })); },
     async verify(email, input) {
       // Acepta el código de 6 dígitos o el link del correo pegado (sirve dentro de la app de la pantalla de inicio).
-      let d, m = input.match(/[?&#]token=([^&#\s]+)/) || input.trim().match(/^([a-f0-9]{40,64})$/i), at = input.match(/access_token=([^&#\s]+)/), rt = input.match(/refresh_token=([^&#\s]+)/);
+      let d, m = input.match(/[?&#]token=([^&#\s]+)/) || input.match(/(?:^|[^a-f0-9])([a-f0-9]{40,64})(?![a-f0-9])/i), at = input.match(/access_token=([^&#\s]+)/), rt = input.match(/refresh_token=([^&#\s]+)/);
       if (at && rt) d = must(await sb.auth.setSession({ access_token: at[1], refresh_token: rt[1] }));
       else if (m) {
         // Usa el tipo que trae el link (magiclink, signup, invite…); si falla, prueba el otro.
@@ -196,7 +196,11 @@ async function realApi() {
         for (const type of types) { const r = await sb.auth.verifyOtp({ token_hash: th, type }); if (!r.error) { d = r.data; break; } last = r.error; }
         if (!d) throw new Error(last?.message || "Link inválido");
       }
-      else d = must(await sb.auth.verifyOtp({ email, token: input.replace(/\s/g, ""), type: "email" }));
+      else {
+        const code = input.replace(/\D/g, "");
+        if (code.length < 6 || code.length > 10) throw new Error("No reconocí ese código o link. Pégalo completo.");
+        d = must(await sb.auth.verifyOtp({ email, token: code, type: "email" }));
+      }
       uid = d.user.id;
     },
     async signOut() { await sb.auth.signOut(); },
@@ -497,6 +501,7 @@ async function reload() {
 function loginView(step = "email", email = "") {
   $("#app").innerHTML = `<div class="login"><img class="logo" src="icon.svg" alt="">
     <h1>Para ver</h1>
+    <div style="font-size:11px;opacity:.45;margin:-6px 0 8px">versión 3</div>
     ${DEMO ? '<div class="demo">Modo demo · escribe cualquier correo y cualquier código</div>' : ""}
     ${step === "email" ? `<p>Su lista compartida de películas y series, con dónde verlas y recomendaciones.</p>
       <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="tu@correo.com" value="${esc(email)}">
