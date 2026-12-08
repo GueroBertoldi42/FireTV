@@ -444,7 +444,7 @@ var renderApps=function(){
 /* ---------- para ver (watchlist compartido con Ana Pao) ---------- */
 var WL_URL="https://uzcjqqtgrdbvudxxssxp.supabase.co/functions/v1/tv",WLH=400,wl=null,wlAt=0;
 var APPROW=function(){return wl&&wl.items&&wl.items.length?3:2};
-var DEMO_WL={list:"Gueri y Ana Pao",items:[{title:"Breaking Bad",status:"watching",platform:"Netflix",app:"com.netflix.ninja",year:2008},{title:"Severance",status:"to_watch",platform:"Apple TV",app:"com.apple.atve.amazon.appletv",year:2022},{title:"The Bear",status:"to_watch",platform:"Disney Plus",app:"com.disney.disneyplus",year:2022},{title:"Past Lives",status:"to_watch",platform:"Amazon Prime Video",app:"com.amazon.firebat",year:2023}]};
+var DEMO_WL={list:"Gueri y Ana Pao",items:[{title:"Breaking Bad",status:"watching",platform:"Netflix",app:"com.netflix.ninja",year:2008},{title:"Severance",status:"to_watch",new_season:2,platform:"Apple TV",app:"com.apple.atve.amazon.appletv",year:2022},{title:"The Bear",status:"to_watch",platform:"Disney Plus",app:"com.disney.disneyplus",year:2022},{title:"Past Lives",status:"to_watch",platform:"Amazon Prime Video",app:"com.amazon.firebat",year:2023}]};
 var renderWL=function(){
   var has=APPROW()===3;
   $("wls").style.display=has?"":"none";$("alls").style.top=(996+(has?WLH:0))+"px";
@@ -452,7 +452,7 @@ var renderWL=function(){
   $("wlh").innerHTML="Para ver<small>"+esc(wl.list)+" · agrega desde el iPhone</small>";
   $("wlrow").innerHTML=wl.items.slice(0,9).map(function(it,i){
     var plat=it.platform?it.platform.replace(/^Amazon /,"").replace(/ Plus$/,"+"):"Sin plataforma en MX";
-    return '<div class="wli f" data-r="2" data-c="'+i+'" data-wl="'+i+'" data-n="'+esc(it.title)+'"><div class="pp"'+(it.poster?' style="background-image:url(\''+esc(it.poster)+'\')"':"")+'>'+(it.status==="watching"?"<i>Viendo</i>":"")+(it.poster?"":esc(it.title))+"</div><b>"+esc(it.title)+"</b><small>"+esc(plat)+"</small></div>"}).join("");
+    return '<div class="wli f" data-r="2" data-c="'+i+'" data-wl="'+i+'" data-n="'+esc(it.title)+'"><div class="pp"'+(it.poster?' style="background-image:url(\''+esc(it.poster)+'\')"':"")+'>'+(it.status==="watching"?"<i>Viendo</i>":it.new_season?"<i>Nueva T"+(+it.new_season)+"</i>":"")+(it.poster?"":esc(it.title))+"</div><b>"+esc(it.title)+"</b><small>"+esc(plat)+"</small></div>"}).join("");
 };
 var loadWL=function(force){
   var tok=TV&&TV.get?TV.get("wlToken"):null;

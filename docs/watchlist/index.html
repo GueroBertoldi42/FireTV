@@ -210,6 +210,7 @@ async function realApi() {
     async search(q) { return (await fn("tmdb", { action: "search", q })).results; },
     async details(kind, id) { return await fn("tmdb", { action: "details", kind, id }); },
     async recommend(list_id, answers) { return (await fn("recommend", { list_id, answers })).picks; },
+    async refresh() { return await fn("refresh", {}); },
     live(list_id, cb) {
       const ch = sb.channel("list-" + list_id)
         .on("postgres_changes", { event: "*", schema: "public", table: "items", filter: "list_id=eq." + list_id }, cb)
@@ -279,6 +280,7 @@ function demoApi() {
     async unrate(item_id) { const it = db.items.find((i) => i.id === item_id); it.ratings = it.ratings.filter((r) => r.user_id !== ME); changed(); },
     async search(q) { await wait(); q = q.toLowerCase(); return CAT.filter((t) => t.title.toLowerCase().includes(q) || t.genres.join(" ").toLowerCase().includes(q)); },
     async details(kind, id) { await wait(150); return structuredClone(CAT.find((t) => t.tmdb_id === id)); },
+    async refresh() { return { moved: [] }; },
     async recommend(list_id, a) {
       await wait(1600);
       const have = new Set(db.items.map((i) => i.tmdb_id));
@@ -309,7 +311,7 @@ function shell(title, body, extra = "") {
 }
 
 function card(it) {
-  const chip = it.status === "watching" ? '<span class="chip w">Viendo</span>' : it.status === "watched" && it.ratings?.length ? `<span class="chip"><span class="stars">★</span> ${avg(it).toFixed(1)}</span>` : "";
+  const chip = it.status === "watching" ? '<span class="chip w">Viendo</span>' : it.new_season && it.status === "to_watch" ? `<span class="chip w">Nueva T${it.new_season}</span>` : it.status === "watched" && it.ratings?.length ? `<span class="chip"><span class="stars">★</span> ${avg(it).toFixed(1)}</span>` : "";
   const p = poster(it, chip + `<div class="logos">${logos(it)}</div>`);
   const sub = it.status === "watched"
     ? (it.ratings || []).map((r) => `${esc(nameOf(r.user_id).split(" ")[0])} <span class="stars">${"★".repeat(r.stars)}</span>`).join(" · ") || "Sin calificar"
@@ -322,7 +324,8 @@ function render() {
   if (S.tab === "list") {
     let L = S.items.filter((i) => i.status !== "watched");
     if (S.sub === "movie" || S.sub === "tv") L = L.filter((i) => i.kind === S.sub);
-    L.sort((a, b) => (a.status === "watching" ? 0 : 1) - (b.status === "watching" ? 0 : 1));
+    const rank = (i) => (i.status === "watching" ? 0 : i.new_season ? 1 : 2);
+    L.sort((a, b) => rank(a) - rank(b));
     app.innerHTML = shell("Por ver",
       `<div class="seg">${[["all", "Todo"], ["movie", "Películas"], ["tv", "Series"]].map(([k, l]) => `<button data-sub="${k}" class="${S.sub === k ? "on" : ""}">${l}</button>`).join("")}</div>` +
       (L.length ? `<div class="grid">${L.map(card).join("")}</div>` : `<div class="empty"><b>Nada por ver</b>Toca + para buscar algo, o pide ideas en Descubrir.</div>`));
@@ -365,6 +368,7 @@ function itemSheet(it) {
   const me = api.me(), mine = it.ratings?.find((r) => r.user_id === me), others = (it.ratings || []).filter((r) => r.user_id !== me);
   const prov = it.providers?.flatrate || [];
   openSheet(`<div class="hero">${poster(it)}<div><h2>${esc(it.title)}</h2><div class="meta">${esc(meta(it))}</div></div></div>
+    ${it.new_season && it.status !== "watched" ? `<p class="ov" style="color:#fff">🆕 Salió la temporada ${it.new_season}: la regresé a Por ver.</p>` : ""}
     ${it.overview ? `<p class="ov">${esc(it.overview)}</p>` : ""}
     <div class="seg">${[["to_watch", "Por ver"], ["watching", "Viendo"], ["watched", "Vista"]].map(([k, l]) => `<button data-status="${k}" class="${it.status === k ? "on" : ""}">${l}</button>`).join("")}</div>
     <div class="sec-t">Dónde verlo en México</div>
@@ -489,6 +493,12 @@ async function start() {
   await reload();
   if (unlive) unlive();
   let t; unlive = api.live(S.list.id, () => { clearTimeout(t); t = setTimeout(reload, 300); });
+  // Al abrir (máx. cada 6 h): títulos en inglés, plataformas al día y temporadas nuevas. También corre solo cada día.
+  const K = "watchlist-refresh-at";
+  if (Date.now() - +(localStorage.getItem(K) || 0) > 6 * 3600e3) {
+    localStorage.setItem(K, String(Date.now()));
+    api.refresh().then((r) => { if (r?.moved?.length) toast(`Temporada nueva: ${r.moved.join(", ")} → Por ver`); if (r?.updated) reload(); }).catch(() => {});
+  }
 }
 
 /* ---------- eventos ---------- */

@@ -19,6 +19,7 @@ export interface Title {
   overview: string;
   runtime: number | null;      // minutos (película) o duración típica de episodio (serie)
   seasons: number | null;
+  aired_seasons: number | null; // última temporada que ya empezó a transmitirse (sin contar especiales)
   vote: number | null;
   providers: { link: string | null; flatrate: Provider[] };
 }
@@ -58,10 +59,19 @@ function providers(wp: any, title: string) {
   return { link: mx?.link ?? null, flatrate };
 }
 
+// Título en inglés: el original si la obra es en inglés; si no, la traducción en-US de TMDB.
+function englishTitle(j: any, fallback: string): string {
+  if (j.original_language === "en") return j.original_title ?? j.original_name ?? fallback;
+  const tr = j.translations?.translations ?? [];
+  const en = tr.find((t: any) => t.iso_639_1 === "en" && t.iso_3166_1 === "US") ?? tr.find((t: any) => t.iso_639_1 === "en");
+  const t = en?.data?.title || en?.data?.name;
+  return t || j.original_title || j.original_name || fallback;
+}
+
 function year(d?: string) { return d && d.length >= 4 ? Number(d.slice(0, 4)) : null; }
 
 export async function search(q: string) {
-  const j = await tmdb("/search/multi", { query: q, region: REGION, include_adult: "false" });
+  const j = await tmdb("/search/multi", { query: q, region: REGION, include_adult: "false", language: "en-US" });
   return (j.results ?? [])
     .filter((r: any) => r.media_type === "movie" || r.media_type === "tv")
     .slice(0, 12)
@@ -76,8 +86,8 @@ export async function search(q: string) {
 }
 
 export async function details(kind: Kind, id: number): Promise<Title> {
-  const j = await tmdb(`/${kind}/${id}`, { append_to_response: "watch/providers" });
-  const title = j.title ?? j.name;
+  const j = await tmdb(`/${kind}/${id}`, { append_to_response: "watch/providers,translations" });
+  const title = englishTitle(j, j.title ?? j.name);
   return {
     tmdb_id: j.id,
     kind,
@@ -90,6 +100,7 @@ export async function details(kind: Kind, id: number): Promise<Title> {
     overview: j.overview ?? "",
     runtime: kind === "movie" ? j.runtime ?? null : (j.episode_run_time?.[0] ?? null),
     seasons: kind === "tv" ? j.number_of_seasons ?? null : null,
+    aired_seasons: kind === "tv" ? Math.max(0, j.last_episode_to_air?.season_number ?? 0) || null : null,
     vote: j.vote_average ?? null,
     providers: providers(j["watch/providers"], title),
   };

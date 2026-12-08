@@ -13,3 +13,7 @@ verify_jwt = true
 
 [functions.recommend]
 verify_jwt = true
+
+# El job diario y la webapp; la función valida el secreto del job o la sesión del usuario.
+[functions.refresh]
+verify_jwt = false

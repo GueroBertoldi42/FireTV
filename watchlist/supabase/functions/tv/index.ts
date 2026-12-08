@@ -22,6 +22,9 @@ function serviceKey() {
   return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 }
 
+// Viendo primero, luego temporadas nuevas, luego lo demás (cada grupo, lo más reciente primero).
+const rank = (i: any) => (i.status === "watching" ? 0 : i.new_season ? 1 : 2);
+
 async function sha256(t: string) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -37,13 +40,13 @@ Deno.serve(async (req) => {
   if (!tok) return json({ error: "Token no válido" }, 401);
   const { data: list } = await db.from("lists").select("name").eq("id", tok.list_id).single();
   const { data: items, error } = await db.from("items")
-    .select("id, tmdb_id, kind, title, year, poster, genres, providers, status, added_at")
+    .select("id, tmdb_id, kind, title, year, poster, genres, providers, status, new_season, added_at")
     .eq("list_id", tok.list_id).in("status", ["watching", "to_watch"])
     .order("status", { ascending: false }).order("added_at", { ascending: false }).limit(30);
   if (error) return json({ error: error.message }, 500);
   return json({
     list: list?.name ?? "Para ver",
-    items: (items ?? []).map((i: any) => {
+    items: (items ?? []).sort((a: any, b: any) => rank(a) - rank(b)).map((i: any) => {
       const p = (i.providers?.flatrate ?? []).find((x: any) => APPS[x.id]);
       return { ...i, app: p ? APPS[p.id] : null, platform: p?.name ?? i.providers?.flatrate?.[0]?.name ?? null };
     }),

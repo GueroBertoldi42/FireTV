@@ -39,6 +39,7 @@ case "$1" in
     sb functions deploy tmdb --use-api               # --use-api: se empaqueta en Supabase, sin Docker
     sb functions deploy recommend --use-api
     sb functions deploy tv --use-api --no-verify-jwt
+    sb functions deploy refresh --use-api --no-verify-jwt
     print "\n✓ Listo. Ahora pon la URL y la anon key en docs/watchlist/config.js (Settings → API)."
     ;;
   undo)
