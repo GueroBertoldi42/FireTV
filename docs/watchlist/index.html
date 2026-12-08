@@ -146,6 +146,10 @@ nav button.on{color:var(--txt)}
    ===================================================================== */
 const CFG = window.WATCHLIST_CONFIG || {};
 const DEMO = !CFG.url || new URLSearchParams(location.search).has("demo");
+// En iPhone los links del correo abren Safari, no la app de la pantalla de inicio (tienen sesiones separadas).
+const STANDALONE = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+const FROM_EMAIL = /access_token=|[?&]code=/.test(location.hash + location.search);
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const toast = (t) => { const e = $("#toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 2600); };
@@ -189,6 +193,16 @@ async function realApi() {
       uid = d.user.id;
     },
     async signOut() { await sb.auth.signOut(); },
+    // Copia la sesión para pegarla en la app de inicio y la cierra solo aquí (sin revocarla),
+    // para que Safari no vuelva a usar el mismo token y la sesión de la app siga viva.
+    async transfer() {
+      const { data } = await sb.auth.getSession(); const ss = data.session; if (!ss) throw new Error("No hay sesión que pasar");
+      const link = `${location.origin}${location.pathname}#access_token=${ss.access_token}&refresh_token=${ss.refresh_token}`;
+      let copied = true;
+      try { await navigator.clipboard.writeText(link); } catch { copied = false; }
+      await sb.auth.signOut({ scope: "local" });
+      return copied ? null : link; // si no se pudo copiar, se muestra para copiarlo a mano
+    },
     me: () => uid,
     async profiles() { return must(await sb.from("profiles").select("id,name")); },
     async setName(name) { must(await sb.from("profiles").update({ name }).eq("id", uid)); },
@@ -261,6 +275,7 @@ function demoApi() {
     async sendCode() { await wait(); },
     async verify() { await wait(); localStorage.setItem(KEY + "-in", "1"); },
     async signOut() { localStorage.removeItem(KEY + "-in"); },
+    async transfer() { let ok = true; try { await navigator.clipboard.writeText("demo"); } catch { ok = false; } localStorage.removeItem(KEY + "-in"); return ok ? null : location.href + "#access_token=demo&refresh_token=demo"; },
     me: () => ME,
     async profiles() { return [{ id: ME, name: db.myName || "Gueri" }, { id: ANA, name: "Ana Pao" }]; },
     async setName(n) { db.myName = n; save(); },
@@ -456,7 +471,8 @@ function settingsSheet() {
     <div class="sec-t">Lista · ${esc(S.list.name)}</div>
     <div class="list"><div><span>Con</span><i>${esc(others.join(", ") || "Solo tú, por ahora")}</i></div>
       <button data-act="invite"><span>Invitar a alguien</span><i>Crear código ›</i></button>
-      <button data-act="tv"><span>Conectar con la tele</span><i>›</i></button></div>
+      <button data-act="tv"><span>Conectar con la tele</span><i>›</i></button>
+      ${!STANDALONE ? '<button data-act="transfer"><span>Pasar sesión a la app de inicio</span><i>Copiar ›</i></button>' : ""}</div>
     <div id="out"></div>
     <div class="sec-t">Agregar a la pantalla de inicio</div><p class="dim" style="margin:0">En Safari: compartir <b>⎋</b> → “Agregar a inicio”. Se abre como app.</p>
     <button class="danger" data-act="signout">Cerrar sesión</button>`);
@@ -512,6 +528,10 @@ async function start() {
   if (!lists.length) return chooseListView();
   S.list = lists[0];
   await reload();
+  if (FROM_EMAIL && IOS && !STANDALONE && !DEMO) {
+    openSheet(`<h2>¿Usas la app de la pantalla de inicio?</h2><p class="ov">El link del correo se abrió en Safari. Para entrar en la app sin pedir otro correo, copia tu sesión y pégala allá.</p>
+      <button class="btn acc" data-act="transfer">Copiar sesión para la app</button><div style="height:10px"></div><button class="btn sec" data-act="close">Seguir aquí en Safari</button>`);
+  }
   if (unlive) unlive();
   let t; unlive = api.live(S.list.id, () => { clearTimeout(t); t = setTimeout(reload, 300); });
   // Al abrir (máx. cada 6 h): títulos en inglés, plataformas al día y temporadas nuevas. También corre solo cada día.
@@ -573,6 +593,14 @@ document.addEventListener("click", async (e) => {
     case "invite": try { const c = await api.invite(S.list.id); $("#out").innerHTML = `<div class="sec-t">Código para Ana Pao</div><div class="code">${esc(c)}</div><p class="dim" style="margin:0">Que abra esta misma página, entre con su correo y escriba el código. Sirve una sola vez.</p>`; } catch (er) { toast(er.message); } break;
     case "tv": try { const t = await api.tvToken(S.list.id); $("#out").innerHTML = `<div class="sec-t">Token de la tele</div><div class="code sm">${esc(t)}</div><p class="dim" style="margin:0">Mándamelo (a Claude) y lo paso a la tele por adb, igual que el calendario. Solo permite leer esta lista; se puede revocar.</p>`; } catch (er) { toast(er.message); } break;
     case "signout": await api.signOut(); closeSheet(); loginView(); break;
+    case "transfer":
+      try {
+        const manual = await api.transfer();
+        if (manual) openSheet(`<h2>Copia este link</h2><p class="ov">Mantén presionado el texto → Seleccionar todo → Copiar. Luego abre <b>Para ver</b> desde tu pantalla de inicio → <b>Ya tengo un link</b> → pega → <b>Entrar</b>.</p><div class="code sm">${esc(manual)}</div>`);
+        else openSheet(`<h2>Listo, ya está copiado</h2><p class="ov">Ahora abre <b>Para ver</b> desde tu pantalla de inicio → <b>Ya tengo un link</b> → pega → <b>Entrar</b>.</p><p class="dim">Aquí en Safari cerré la sesión para que no choque con la de la app.</p>`);
+        $("#app").innerHTML = '<div class="login"><h1>Sesión copiada</h1><p>Pégala en la app de tu pantalla de inicio: <b style="color:var(--txt)">Ya tengo un link</b> → pegar → Entrar.</p><button class="btn sec" onclick="location.reload()">Volver a entrar aquí</button></div>';
+      } catch (er) { toast(er.message); }
+      break;
   }
 });
 $("#veil").onclick = closeSheet;
